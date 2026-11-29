@@ -50,7 +50,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/test@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
+- uses: hoverkraft-tech/ci-github-python/actions/test@07283c746a6e2461a240b0328db9c5ad1d4636eb
   with:
     # uv project directory.
     # Default: `.`

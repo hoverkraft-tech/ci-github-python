@@ -2,12 +2,6 @@
 
 # ![Icon](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJmZWF0aGVyIGZlYXRoZXItcGFja2FnZSIgY29sb3I9ImJsdWUiPjxsaW5lIHgxPSIxNi41IiB5MT0iOS40IiB4Mj0iNy41IiB5Mj0iNC4yMSI+PC9saW5lPjxwYXRoIGQ9Ik0yMSAxNlY4YTIgMiAwIDAgMC0xLTEuNzNsLTctNGEyIDIgMCAwIDAtMiAwbC03IDRBMiAyIDAgMCAwIDMgOHY4YTIgMiAwIDAgMCAxIDEuNzNsNyA0YTIgMiAwIDAgMCAyIDBsNy00QTIgMiAwIDAgMCAyMSAxNnoiPjwvcGF0aD48cG9seWxpbmUgcG9pbnRzPSIzLjI3IDYuOTYgMTIgMTIuMDEgMjAuNzMgNi45NiI+PC9wb2x5bGluZT48bGluZSB4MT0iMTIiIHkxPSIyMi4wOCIgeDI9IjEyIiB5Mj0iMTIiPjwvbGluZT48L3N2Zz4=) GitHub Action: Lint Python
 
-<div align="center">
-  <img src="../../.github/logo.svg" width="60px" align="center" alt="Lint Python" />
-</div>
-
----
-
 <!-- header:end -->
 
 <!-- jscpd:ignore-start -->
@@ -17,9 +11,7 @@
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-lint--python-blue?logo=github-actions)](https://github.com/marketplace/actions/lint-python)
 [![Release](https://img.shields.io/github/v/release/hoverkraft-tech/ci-github-python)](https://github.com/hoverkraft-tech/ci-github-python/releases)
-[![License](https://img.shields.io/github/license/hoverkraft-tech/ci-github-python)](http://choosealicense.com/licenses/mit/)
 [![Stars](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-python?style=social)](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-python?style=social)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/hoverkraft-tech/ci-github-python/blob/main/CONTRIBUTING.md)
 
 <!-- badges:end -->
 
@@ -35,8 +27,8 @@ Run setup-python first and declare these tools in the default uv dependency grou
 All checks execute even when another fails. Ruff writes SARIF into a fresh
 report directory. Custom commands receive CI_REPORTS_DIR.
 
-Native diagnostics are registered before execution and validated after failures
-as well as success. The common ci-reports workflow publishes the final feedback.
+Native diagnostics are validated and retained after failures
+as well as success. The common publish-ci-reports workflow publishes the final feedback.
 Producer jobs require actions: read and contents: read.
 
 <!-- overview:end -->
@@ -49,7 +41,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/lint@07283c746a6e2461a240b0328db9c5ad1d4636eb
+- uses: hoverkraft-tech/ci-github-python/actions/lint@397610266e0520c85b1e8fc0260fcbb46e3fc9f5 # feat/native-github-coverage
   with:
     # uv project directory.
     # Default: `.`
@@ -99,28 +91,12 @@ Producer jobs require actions: read and contents: read.
 <!-- Generated repository and tool boilerplate repeats across references. -->
 
 <!-- contributing:start -->
-
-## Contributing
-
-Contributions are welcome! Please see the [contributing guidelines](https://github.com/hoverkraft-tech/ci-github-python/blob/main/CONTRIBUTING.md) for more details.
-
 <!-- contributing:end -->
 
 <!-- security:start -->
 <!-- security:end -->
 
 <!-- license:start -->
-
-## License
-
-This project is licensed under the MIT License.
-
-SPDX-License-Identifier: MIT
-
-Copyright © 2026 hoverkraft
-
-For more details, see the [license](http://choosealicense.com/licenses/mit/).
-
 <!-- license:end -->
 
 <!-- generated:start -->

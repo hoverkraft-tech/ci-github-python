@@ -2,12 +2,6 @@
 
 # ![Icon](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJmZWF0aGVyIGZlYXRoZXItcGFja2FnZSIgY29sb3I9ImJsdWUiPjxsaW5lIHgxPSIxNi41IiB5MT0iOS40IiB4Mj0iNy41IiB5Mj0iNC4yMSI+PC9saW5lPjxwYXRoIGQ9Ik0yMSAxNlY4YTIgMiAwIDAgMC0xLTEuNzNsLTctNGEyIDIgMCAwIDAtMiAwbC03IDRBMiAyIDAgMCAwIDMgOHY4YTIgMiAwIDAgMCAxIDEuNzNsNyA0YTIgMiAwIDAgMCAyIDBsNy00QTIgMiAwIDAgMCAyMSAxNnoiPjwvcGF0aD48cG9seWxpbmUgcG9pbnRzPSIzLjI3IDYuOTYgMTIgMTIuMDEgMjAuNzMgNi45NiI+PC9wb2x5bGluZT48bGluZSB4MT0iMTIiIHkxPSIyMi4wOCIgeDI9IjEyIiB5Mj0iMTIiPjwvbGluZT48L3N2Zz4=) GitHub Action: Test Python
 
-<div align="center">
-  <img src="../../.github/logo.svg" width="60px" align="center" alt="Test Python" />
-</div>
-
----
-
 <!-- header:end -->
 
 <!-- jscpd:ignore-start -->
@@ -17,9 +11,7 @@
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-test--python-blue?logo=github-actions)](https://github.com/marketplace/actions/test-python)
 [![Release](https://img.shields.io/github/v/release/hoverkraft-tech/ci-github-python)](https://github.com/hoverkraft-tech/ci-github-python/releases)
-[![License](https://img.shields.io/github/license/hoverkraft-tech/ci-github-python)](http://choosealicense.com/licenses/mit/)
 [![Stars](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-python?style=social)](https://img.shields.io/github/stars/hoverkraft-tech/ci-github-python?style=social)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/hoverkraft-tech/ci-github-python/blob/main/CONTRIBUTING.md)
 
 <!-- badges:end -->
 
@@ -35,9 +27,9 @@ Run setup-python first. Default commands write JUnit and coverage.py XML into a
 fresh directory. Configure measured packages in [tool.coverage.run].
 Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
-Reports are registered before execution and validated afterward, including after
+Reports are validated after execution, including after
 command failure. Missing or malformed required reports fail the action. Call
-the common ci-reports workflow once after all checks; no report outputs need forwarding.
+the common publish-ci-reports workflow once after all checks; no report outputs need forwarding.
 Producer jobs require actions: read and contents: read.
 
 <!-- overview:end -->
@@ -50,7 +42,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/test@07283c746a6e2461a240b0328db9c5ad1d4636eb
+- uses: hoverkraft-tech/ci-github-python/actions/test@397610266e0520c85b1e8fc0260fcbb46e3fc9f5 # feat/native-github-coverage
   with:
     # uv project directory.
     # Default: `.`
@@ -63,7 +55,7 @@ Producer jobs require actions: read and contents: read.
     # Default: `true`
     coverage: "true"
 
-    # Required JUnit or TAP paths relative to CI_REPORTS_DIR, one per line.
+    # Required test report paths relative to CI_REPORTS_DIR, one per line.
     # Default: `junit.xml`
     test-results: junit.xml
 
@@ -83,7 +75,7 @@ Producer jobs require actions: read and contents: read.
 | **`working-directory`** | uv project directory.                                                                                                     | **false**    | `.`            |
 | **`command`**           | Trusted Bash command replacing pytest. Write reports under CI_REPORTS_DIR and honor CI_TEST_COVERAGE for instrumentation. | **false**    | -              |
 | **`coverage`**          | Collect test coverage. The default pytest command disables instrumentation when false.                                    | **false**    | `true`         |
-| **`test-results`**      | Required JUnit or TAP paths relative to CI_REPORTS_DIR, one per line.                                                     | **false**    | `junit.xml`    |
+| **`test-results`**      | Required test report paths relative to CI_REPORTS_DIR, one per line.                                                      | **false**    | `junit.xml`    |
 | **`test-coverage`**     | Required native coverage paths relative to CI_REPORTS_DIR when coverage is enabled, one per line.                         | **false**    | `coverage.xml` |
 
 <!-- inputs:end -->
@@ -110,28 +102,12 @@ Producer jobs require actions: read and contents: read.
 <!-- Generated repository and tool boilerplate repeats across references. -->
 
 <!-- contributing:start -->
-
-## Contributing
-
-Contributions are welcome! Please see the [contributing guidelines](https://github.com/hoverkraft-tech/ci-github-python/blob/main/CONTRIBUTING.md) for more details.
-
 <!-- contributing:end -->
 
 <!-- security:start -->
 <!-- security:end -->
 
 <!-- license:start -->
-
-## License
-
-This project is licensed under the MIT License.
-
-SPDX-License-Identifier: MIT
-
-Copyright © 2026 hoverkraft
-
-For more details, see the [license](http://choosealicense.com/licenses/mit/).
-
 <!-- license:end -->
 
 <!-- generated:start -->

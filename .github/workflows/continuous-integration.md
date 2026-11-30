@@ -107,7 +107,7 @@ lint and coverage once. Default pytest commands disable coverage instrumentation
 on other versions. Custom commands receive CI_TEST_COVERAGE and CI_REPORTS_DIR.
 Outputs are validated by the test action, including after command failure.
 
-Call ci-github-common's ci-reports.yml once after all producer jobs with
+Call ci-github-common's publish-ci-reports.yml once after all producer jobs with
 job-results: toJSON(needs). No report plans or artifact IDs need forwarding.
 Producer calls need actions: read and contents: read. The reporting caller grants
 actions: read, contents: read, pull-requests: write, code-quality: write,
@@ -139,7 +139,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@aac96a4977a2025432625385dd73aeeebb7af64a # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
     permissions:
       actions: read
       contents: read

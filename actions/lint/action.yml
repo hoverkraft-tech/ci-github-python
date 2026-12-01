@@ -19,11 +19,8 @@ inputs:
     default: .
   command:
     description: Trusted Bash replacement for Ruff, Black and mypy. Write the
-      declared reports under CI_REPORTS_DIR.
+      supported reports under CI_REPORTS_DIR.
     default: ""
-  lint-results:
-    description: Required lint report paths relative to CI_REPORTS_DIR, one per line.
-    default: ruff.sarif
 outputs:
   report-artifact-id:
     description: Native lint report bundle.
@@ -40,15 +37,9 @@ runs:
       env:
         DIRECTORY: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
-        LINT_RESULTS: ${{ inputs.lint-results }}
       with:
         script: |
-          const paths = value => {
-            const result = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-            if (!result.length) throw new Error('Required report paths must not be empty.');
-            return result;
-          };
-          const reports = paths(process.env.LINT_RESULTS).map(pattern => ({kind: 'lint', pattern}));
+          const reports = [{kind: 'lint'}];
           const runtime = await exec.getExecOutput('uv', ['run', '--locked', 'python', '-c', 'import platform; print(platform.python_version())'], {cwd: process.env.WORKING_DIRECTORY, silent: true});
           core.setOutput('definition', {name: 'Python lint', project: process.env.DIRECTORY, variant: {runtime: runtime.stdout.trim()}, reports});
     - id: prepare
@@ -85,7 +76,7 @@ runs:
     - id: reports
       name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@23aa1846c8c6d829f321984b6d0252ebc36b01ee # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d22d9532441a353f54431721affbf3ec7874034b # PR #683
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

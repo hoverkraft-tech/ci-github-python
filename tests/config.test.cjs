@@ -114,22 +114,3 @@ test("distribution checks are opt-in and validate consumer commands", async () =
     await assert.rejects(() => parse({ PACKAGE: value }));
   }
 });
-
-test("preserves declared native reports and rejects ambiguous input types", async () => {
-  const options = {
-    coverage: true,
-    "test-results": "junit.xml",
-    "test-coverage": "native.xml",
-  };
-  const actual = JSON.parse(
-    (await parse({ TEST: JSON.stringify(options) })).test,
-  );
-  for (const [key, value] of Object.entries(options))
-    assert.deepEqual(actual[key], value);
-  for (const invalid of [
-    { "test-coverage": {} },
-    { "report-plan": "obsolete" },
-  ]) {
-    await assert.rejects(() => parse({ TEST: JSON.stringify(invalid) }));
-  }
-});

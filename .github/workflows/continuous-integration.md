@@ -135,7 +135,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@820c3cf5cffe2a409396e287242c259ecb4db05b # feat/native-github-coverage
     permissions:
       actions: read
       contents: read
@@ -155,11 +155,11 @@ jobs:
       # JSON array of Python versions. The highest configured version runs lint, audit, package checks and coverage; every version retains test results. Empty uses project detection once.
       python-versions: ""
 
-      # true for defaults, a Bash command, or JSON options (command, lint-results). false, null or empty disables lint.
+      # true for defaults, a Bash command, or JSON options (command). false, null or empty disables lint.
       # Default: `true`
       lint: "true"
 
-      # true for defaults, a Bash command, or JSON options (command, coverage, test-results, test-coverage). false, null or empty disables tests.
+      # true for defaults, a Bash command, or JSON options (command, coverage). false, null or empty disables tests.
       # Default: `true`
       test: "true"
 
@@ -194,8 +194,8 @@ jobs:
 | **`checks`**            | Enable all checks, including distribution checks.                                                                                                                                   | **false**    | **boolean** | `true`              |
 | **`working-directory`** | One project directory inside the checkout. Use a caller matrix for multiple projects.                                                                                               | **false**    | **string**  | `.`                 |
 | **`python-versions`**   | JSON array of Python versions. The highest configured version runs lint, audit, package checks and coverage; every version retains test results. Empty uses project detection once. | **false**    | **string**  | -                   |
-| **`lint`**              | true for defaults, a Bash command, or JSON options (command, lint-results). false, null or empty disables lint.                                                                     | **false**    | **string**  | `true`              |
-| **`test`**              | true for defaults, a Bash command, or JSON options (command, coverage, test-results, test-coverage). false, null or empty disables tests.                                           | **false**    | **string**  | `true`              |
+| **`lint`**              | true for defaults, a Bash command, or JSON options (command). false, null or empty disables lint.                                                                                   | **false**    | **string**  | `true`              |
+| **`test`**              | true for defaults, a Bash command, or JSON options (command, coverage). false, null or empty disables tests.                                                                        | **false**    | **string**  | `true`              |
 | **`audit`**             | Check production dependencies for known vulnerabilities.                                                                                                                            | **false**    | **boolean** | `true`              |
 | **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                         | **false**    | **boolean** | `true`              |
 | **`package`**           | false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.                  | **false**    | **string**  | `false`             |

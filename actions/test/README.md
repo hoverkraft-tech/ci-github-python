@@ -25,6 +25,7 @@ Run pytest with detailed test results on every runtime and optional coverage.
 
 Run setup-python first. Default commands write JUnit and coverage.py XML into a
 fresh directory. Configure measured packages in [tool.coverage.run].
+Supported report files are discovered automatically; no filenames need declaring.
 Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
 Reports are validated after execution, including after
@@ -42,7 +43,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/test@45dcf33362aa3721f965cc1b60cd379aee8c7146 # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-python/actions/test@820c3cf5cffe2a409396e287242c259ecb4db05b # feat/native-github-coverage
   with:
     # uv project directory.
     # Default: `.`
@@ -54,14 +55,6 @@ Producer jobs require actions: read and contents: read.
     # Collect test coverage. The default pytest command disables instrumentation when false.
     # Default: `true`
     coverage: "true"
-
-    # Required test report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `junit.xml`
-    test-results: junit.xml
-
-    # Required native coverage paths relative to CI_REPORTS_DIR when coverage is enabled, one per line.
-    # Default: `coverage.xml`
-    test-coverage: coverage.xml
 ```
 
 <!-- usage:end -->
@@ -70,13 +63,11 @@ Producer jobs require actions: read and contents: read.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                                                           | **Required** | **Default**    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- |
-| **`working-directory`** | uv project directory.                                                                                                     | **false**    | `.`            |
-| **`command`**           | Trusted Bash command replacing pytest. Write reports under CI_REPORTS_DIR and honor CI_TEST_COVERAGE for instrumentation. | **false**    | -              |
-| **`coverage`**          | Collect test coverage. The default pytest command disables instrumentation when false.                                    | **false**    | `true`         |
-| **`test-results`**      | Required test report paths relative to CI_REPORTS_DIR, one per line.                                                      | **false**    | `junit.xml`    |
-| **`test-coverage`**     | Required native coverage paths relative to CI_REPORTS_DIR when coverage is enabled, one per line.                         | **false**    | `coverage.xml` |
+| **Input**               | **Description**                                                                                                           | **Required** | **Default** |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- |
+| **`working-directory`** | uv project directory.                                                                                                     | **false**    | `.`         |
+| **`command`**           | Trusted Bash command replacing pytest. Write reports under CI_REPORTS_DIR and honor CI_TEST_COVERAGE for instrumentation. | **false**    | -           |
+| **`coverage`**          | Collect test coverage. The default pytest command disables instrumentation when false.                                    | **false**    | `true`      |
 
 <!-- inputs:end -->
 

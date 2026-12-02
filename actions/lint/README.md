@@ -41,18 +41,14 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/lint@45dcf33362aa3721f965cc1b60cd379aee8c7146 # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-python/actions/lint@820c3cf5cffe2a409396e287242c259ecb4db05b # feat/native-github-coverage
   with:
     # uv project directory.
     # Default: `.`
     working-directory: .
 
-    # Trusted Bash replacement for Ruff, Black and mypy. Write the declared reports under CI_REPORTS_DIR.
+    # Trusted Bash replacement for Ruff, Black and mypy. Write the supported reports under CI_REPORTS_DIR.
     command: ""
-
-    # Required lint report paths relative to CI_REPORTS_DIR, one per line.
-    # Default: `ruff.sarif`
-    lint-results: ruff.sarif
 ```
 
 <!-- usage:end -->
@@ -61,11 +57,10 @@ Producer jobs require actions: read and contents: read.
 
 ## Inputs
 
-| **Input**               | **Description**                                                                                     | **Required** | **Default**  |
-| ----------------------- | --------------------------------------------------------------------------------------------------- | ------------ | ------------ |
-| **`working-directory`** | uv project directory.                                                                               | **false**    | `.`          |
-| **`command`**           | Trusted Bash replacement for Ruff, Black and mypy. Write the declared reports under CI_REPORTS_DIR. | **false**    | -            |
-| **`lint-results`**      | Required lint report paths relative to CI_REPORTS_DIR, one per line.                                | **false**    | `ruff.sarif` |
+| **Input**               | **Description**                                                                                      | **Required** | **Default** |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------ | ----------- |
+| **`working-directory`** | uv project directory.                                                                                | **false**    | `.`         |
+| **`command`**           | Trusted Bash replacement for Ruff, Black and mypy. Write the supported reports under CI_REPORTS_DIR. | **false**    | -           |
 
 <!-- inputs:end -->
 

@@ -1,53 +1,39 @@
----
 name: Internal - Common Continuous Integration tasks
 "on":
   workflow_call: null
 permissions: {}
 jobs:
-  linter:
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@af0bdd6313bd49aaf4a8a7f0de005fb0db856b03 # 4.3.3
+  checks:
+    uses: $/.github/workflows/__checks.yml
     permissions:
+      actions: read
       contents: read
-      statuses: write
+      id-token: write
       issues: write
       packages: read
       pull-requests: write
+      security-events: write
+      statuses: write
+
+  reports:
+    if: always()
+    needs: checks
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
+    permissions:
       actions: read
+      contents: read
+      pull-requests: write
+      code-quality: write
+      id-token: write
       security-events: write
     with:
-      linter-env: |
-        LOG_LEVEL=INFO
-        VALIDATE_PYTHON_TOOLCHAIN=black
-        PYTHON_BLACK_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_RUFF_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_ISORT_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_MYPY_CONFIG_FILE=../../tests/python-project/pyproject.toml
-  test:
-    uses: $/.github/workflows/__test-workflow-continuous-integration.yml
-    permissions:
-      contents: read
-      id-token: write
-  test-action-setup-python:
-    uses: $/.github/workflows/__test-action-setup-python.yml
-    permissions:
-      contents: read
-  test-action-lint:
-    uses: $/.github/workflows/__test-action-lint.yml
-    permissions:
-      contents: read
-  test-action-test:
-    uses: $/.github/workflows/__test-action-test.yml
-    permissions:
-      contents: read
-  test-action-audit:
-    uses: $/.github/workflows/__test-action-audit.yml
-    permissions:
-      contents: read
-  test-action-package-test:
-    uses: $/.github/workflows/__test-action-package-test.yml
-    permissions:
-      contents: read
-  test-action-parse-ci-reports:
-    uses: $/.github/workflows/__test-action-parse-ci-reports.yml
-    permissions:
-      contents: read
+      job-results: ${{ needs.checks.outputs.job-results || toJSON(needs) }}
+
+  complete:
+    name: CI complete
+    if: always()
+    needs: [checks, reports]
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@ab5ca248ec48a35ec4dff02cb46bfab11b04acf1 # 6.0.1
+    permissions: {}
+    with:
+      job-results: ${{ toJSON(needs) }}

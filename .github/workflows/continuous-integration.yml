@@ -140,7 +140,7 @@ name: Python Continuous Integration
       uv-version:
         description: Pinned uv release.
         type: string
-        default: 0.13.9
+        default: 0.13.13
 permissions: {}
 jobs:
   configuration:

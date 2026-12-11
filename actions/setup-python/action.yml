@@ -54,7 +54,7 @@ inputs:
     default: ""
   uv-version:
     description: Pinned uv release.
-    default: 0.13.9
+    default: 0.13.13
   install-dependencies:
     description: Synchronize locked dependencies and the project. Disable for tooling-only jobs.
     default: "true"

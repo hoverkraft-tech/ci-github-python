@@ -1,6 +1,6 @@
 GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
 
-.PHONY: help setup test test-fixture lint-fixture lint lint-fix docs ci
+.PHONY: help setup deps-audit test test-fixture lint-fixture lint lint-fix docs ci
 
 LINTER_IMAGE := ci-github-python-linter:local
 
@@ -8,8 +8,11 @@ help: ## Display commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-24s %s\n", $$1, $$2}'
 
 setup: ## Install development and fixture dependencies
-	npm ci --ignore-scripts
+	npm ci --ignore-scripts --no-audit --no-fund
 	cd tests/python-project && uv sync --locked
+
+deps-audit: ## Audit development dependencies without changing the lockfile
+	npm audit
 
 test: ## Test configuration and action boundaries
 	npm test
@@ -27,7 +30,7 @@ lint-fix: ## Apply supported formatting fixes
 	$(call run_linter,-e FIX_YAML_PRETTIER=true -e FIX_MARKDOWN=true -e FIX_MARKDOWN_PRETTIER=true -e FIX_BIOME_FORMAT=true -e FIX_BIOME_LINT=true)
 
 docs: ## Generate action and workflow references with CI Dokumentor
-	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.6.0 generate --repository github --cicd github-actions --source 'actions/**/action.yml' '.github/actions/**/action.yml' '.github/workflows/[!_]*.yml'
+	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.6.0 generate --repository github --cicd github-actions --source 'actions/**/action.yml' '.github/workflows/[!_]*.yml'
 
 ci: ## Run checks without rewriting source
 	$(MAKE) setup

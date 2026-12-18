@@ -15,12 +15,6 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert - Action contract tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@95420be2b4dc2e832b3e754d8b3779309a4259b2 # 4.0.0
-        with:
-          engine: node:test
-          arguments: '["actions/setup-python/action.test.cjs"]'
-          coverage: "false"
       - name: Act - Detect the runtime and install dependencies
         uses: $/actions/setup-python
         with:

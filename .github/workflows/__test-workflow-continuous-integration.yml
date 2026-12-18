@@ -3,22 +3,6 @@ name: Internal - Test continuous integration workflow
   workflow_call: null
 permissions: {}
 jobs:
-  configuration:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Assert - Workflow configuration tests pass
-        uses: hoverkraft-tech/ci-github-nodejs/actions/test@95420be2b4dc2e832b3e754d8b3779309a4259b2 # 4.0.0
-        with:
-          engine: node:test
-          arguments: '["tests/config.test.cjs"]'
-          coverage: "false"
   fixture:
     uses: $/.github/workflows/continuous-integration.yml
     permissions:
@@ -27,7 +11,6 @@ jobs:
       security-events: write
     with:
       working-directory: tests/python-project
-      test: '{"coverage":true}'
       python-versions: '["3.13", "3.15"]'
       dependency-review: false
       package: '{"tests": "python -I -c \"from ci_python_fixture import add; assert add(2, 3) == 5\""}'

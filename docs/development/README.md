@@ -7,6 +7,7 @@ execution identity and retention. Native parsers and publication live only in co
 
 ```sh
 make setup
+make deps-audit
 make test
 make lint-fixture
 make test-fixture
@@ -48,18 +49,15 @@ check quoting, failure propagation, setup preconditions and artifact selection.
 `make test` discovers these files and the workflow configuration tests.
 Use `npm run test:watch` from the repository root to rerun them as you edit.
 
-In CI, each action's `action.test.cjs` runs in its dedicated
-`__test-action-*.yml` workflow, alongside checks for standalone setup, default
-commands, failure propagation and retrieval of retained reports.
-`__test-workflow-continuous-integration.yml` runs only the workflow configuration
-Node tests and calls the public workflow with real fixture versions and checks
-disabled behavior. `__checks.yml` calls all these test workflows and exposes all job results automatically.
-`__shared-ci.yml` publishes their reports once and checks completion.
-The [`ci-github-nodejs` test action](https://github.com/hoverkraft-tech/ci-github-nodejs/tree/main/actions/test)
-handles Node setup and dependency caching, installs locked dependencies with
-lifecycle scripts disabled, and uses the `node:test` preset with the suite path
-from `arguments`. The preset owns native reporters; packages keep only their
-ordinary test command. These repositories do not generate action distributions.
+`__checks.yml` runs the root package once through
+[Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.0/.github/workflows/continuous-integration.md).
+The same `npm test` command discovers all four suites locally and in CI.
+Node.js CI also runs dependency review and scans JavaScript with CodeQL.
+
+Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
+`__test-workflow-continuous-integration.yml` tests the public workflow with real
+fixture versions and with checks disabled. `__shared-ci.yml` publishes reports
+once and checks completion.
 These GitHub runner/artifact boundaries cannot be covered by local unit tests.
 The fixture is deliberately small; it validates action wiring rather than the
 language's arithmetic implementation.
@@ -116,7 +114,7 @@ It uses the same first-party import classification as project-local checks.
 
 ## Reporting boundary
 
-One outer `ci-reports` job publishes all evidence. A separate required `CI complete`
+One outer `publish-ci-reports` job publishes all evidence. A separate required `CI complete`
 job calls `check-jobs.yml` to check every producer and reporting. Failed native tests
 fail the producer, while valid reports can still be published successfully.
 Unexpected skips fail the gate. Configure explicitly allowed conditional skips

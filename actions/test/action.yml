@@ -4,6 +4,7 @@ description: |
 
   Run setup-python first. Default commands write JUnit and coverage.py XML into a
   fresh directory. Configure measured packages in [tool.coverage.run].
+  Supported report files are discovered automatically; no filenames need declaring.
   Custom commands receive CI_REPORTS_DIR and CI_TEST_COVERAGE.
 
   Reports are validated after execution, including after
@@ -26,13 +27,6 @@ inputs:
     description: Collect test coverage. The default pytest command disables
       instrumentation when false.
     default: "true"
-  test-results:
-    description: Required test report paths relative to CI_REPORTS_DIR, one per line.
-    default: junit.xml
-  test-coverage:
-    description: Required native coverage paths relative to CI_REPORTS_DIR when
-      coverage is enabled, one per line.
-    default: coverage.xml
 outputs:
   report-artifact-id:
     description: Native report bundle, including available diagnostics after failures.
@@ -55,18 +49,11 @@ runs:
       env:
         DIRECTORY: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
-        TEST_RESULTS: ${{ inputs.test-results }}
-        TEST_COVERAGE: ${{ inputs.test-coverage }}
         COVERAGE: ${{ inputs.coverage }}
       with:
         script: |
-          const paths = value => {
-            const result = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-            if (!result.length) throw new Error('Required report paths must not be empty.');
-            return result;
-          };
-          const reports = paths(process.env.TEST_RESULTS).map(pattern => ({kind: 'test', pattern}));
-          if (process.env.COVERAGE === 'true') reports.push(...paths(process.env.TEST_COVERAGE).map(pattern => ({kind: 'coverage', pattern, language: 'Python'})));
+          const reports = [{kind: 'test'}];
+          if (process.env.COVERAGE === 'true') reports.push({kind: 'coverage', language: 'Python'});
           const runtime = await exec.getExecOutput('uv', ['run', '--locked', 'python', '-c', 'import platform; print(platform.python_version())'], {cwd: process.env.WORKING_DIRECTORY, silent: true});
           core.setOutput('definition', {name: 'Python tests', project: process.env.DIRECTORY, variant: {runtime: runtime.stdout.trim()}, reports});
     - id: prepare
@@ -107,7 +94,7 @@ runs:
     - id: reports
       name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@23aa1846c8c6d829f321984b6d0252ebc36b01ee # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d22d9532441a353f54431721affbf3ec7874034b # PR #683
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

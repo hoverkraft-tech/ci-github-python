@@ -23,14 +23,15 @@ jobs:
   python:
     uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@main
     permissions:
+      actions: read
       contents: read
-      id-token: write
+      security-events: write
 ```
 
-The workflow detects the project's runtime. Pin the workflow to a reviewed
-commit SHA in production. The reusable workflow declares OIDC permission for
-optional Codecov uploads, so callers must grant `id-token: write`; standalone
-actions with GitHub reporting require only `contents: read`.
+The workflow detects the project's runtime and runs CodeQL for Python by default.
+If GitHub default setup already scans your repository, see the
+[CodeQL options](.github/workflows/continuous-integration.md#codeql).
+Pin the workflow to a reviewed commit SHA in production.
 
 ## Actions
 

@@ -42,6 +42,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      security-events: write
     with:
       working-directory: .
       python-versions: '["3.13", "3.15"]'
@@ -63,6 +64,22 @@ Dependency review runs only on pull requests. Disable it with
 `dependency-review: false` when unavailable for the caller repository.
 `audit: false` disables vulnerability scanning. Audit results depend on the
 current vulnerability database and require network access.
+
+### CodeQL
+
+CodeQL scans Python once per workflow call across the repository, independent
+of `working-directory` and the Python version matrix. Results appear in GitHub
+code scanning. Grant `security-events: write` to the calling job.
+If [GitHub default setup](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
+already scans the repository, switch to advanced setup or set `code-ql: ""`.
+When calling this workflow for multiple projects, enable CodeQL on one call.
+
+To use a CodeQL configuration file, specify its path from the repository root.
+
+```yaml
+with:
+  code-ql: '{"languages":"python","config-file":".github/codeql/config.yml"}'
+```
 
 ### Python projects
 
@@ -107,7 +124,7 @@ lint and coverage once. Default pytest commands disable coverage instrumentation
 on other versions. Custom commands receive CI_TEST_COVERAGE and CI_REPORTS_DIR.
 The lint and test actions validate their outputs and upload report artifacts,
 including after command failure. Missing or malformed required reports fail the action.
-Producer calls require actions: read and contents: read.
+Report producers use `actions: read` and `contents: read`.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
 See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
@@ -116,6 +133,7 @@ See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-co
 
 - **`actions`**: `read`
 - **`contents`**: `read`
+- **`security-events`**: `write`
 
 <!-- overview:end -->
 
@@ -135,10 +153,11 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@820c3cf5cffe2a409396e287242c259ecb4db05b # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9028149a1221d0723940072ff3fc073bae5bed86 # feat/native-github-coverage
     permissions:
       actions: read
       contents: read
+      security-events: write
     with:
       # JSON array of Linux runner labels for all jobs.
       # Default: `["ubuntu-latest"]`
@@ -166,6 +185,10 @@ jobs:
       # Check production dependencies for known vulnerabilities.
       # Default: `true`
       audit: true
+
+      # CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.
+      # Default: `python`
+      code-ql: python
 
       # Review dependency changes on pull requests. Requires GitHub dependency review availability.
       # Default: `true`
@@ -197,6 +220,7 @@ jobs:
 | **`lint`**              | true for defaults, a Bash command, or JSON options (command). false, null or empty disables lint.                                                                                   | **false**    | **string**  | `true`              |
 | **`test`**              | true for defaults, a Bash command, or JSON options (command, coverage). false, null or empty disables tests.                                                                        | **false**    | **string**  | `true`              |
 | **`audit`**             | Check production dependencies for known vulnerabilities.                                                                                                                            | **false**    | **boolean** | `true`              |
+| **`code-ql`**           | CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.                                                                         | **false**    | **string**  | `python`            |
 | **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                         | **false**    | **boolean** | `true`              |
 | **`package`**           | false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.                  | **false**    | **string**  | `false`             |
 | **`uv-version`**        | Pinned uv release.                                                                                                                                                                  | **false**    | **string**  | `0.13.9`            |

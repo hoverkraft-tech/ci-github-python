@@ -52,7 +52,9 @@ Use `npm run test:watch` from the repository root to rerun them as you edit.
 `__checks.yml` runs the root package once through
 [Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.0/.github/workflows/continuous-integration.md).
 The same `npm test` command discovers all four suites locally and in CI.
-Node.js CI also runs dependency review and scans JavaScript with CodeQL.
+Node.js CI scans JavaScript with CodeQL. Until the repository dependency graph
+is enabled, CI runs `make deps-audit` to check the npm lockfile. The language
+fixture has its own dependency audit.
 
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 `__test-workflow-continuous-integration.yml` tests the public workflow with real

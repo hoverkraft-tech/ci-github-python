@@ -14,9 +14,7 @@ jobs:
       actions: read
       contents: read
       statuses: write
-      issues: write
       packages: read
-      pull-requests: write
       security-events: write
     with:
       python-linter-toolchain: black
@@ -36,7 +34,17 @@ jobs:
       security-events: write
     with:
       code-ql: javascript-typescript
+      dependency-review: false
       test: '{"coverage":false}'
+
+  # GitHub dependency review requires the repository dependency graph.
+  audit-dependencies:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: hoverkraft-tech/ci-github-common/actions/checkout@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+      - run: make deps-audit
 
   test-workflow-continuous-integration:
     uses: $/.github/workflows/__test-workflow-continuous-integration.yml
@@ -62,10 +70,8 @@ jobs:
   test-action-audit:
     uses: $/.github/workflows/__test-action-audit.yml
     permissions:
-      actions: read
       contents: read
   test-action-package-test:
     uses: $/.github/workflows/__test-action-package-test.yml
     permissions:
-      actions: read
       contents: read

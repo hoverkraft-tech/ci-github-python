@@ -10,7 +10,6 @@ jobs:
     permissions:
       contents: read
       statuses: write
-      issues: write
       packages: read
       pull-requests: write
       actions: read

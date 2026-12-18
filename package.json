@@ -1,6 +1,5 @@
 {
   "name": "ci-github-python-validation",
-  "version": "1.0.0",
   "private": true,
   "description": "Development-only tests for GitHub Actions configuration",
   "type": "commonjs",

@@ -24,7 +24,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
+      security-events: write
     with:
       working-directory: tests/python-project
       test: '{"coverage":true}'
@@ -36,7 +36,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
+      security-events: write
     with:
       checks: false
       working-directory: must-not-exist

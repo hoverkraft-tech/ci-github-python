@@ -12,6 +12,7 @@
 #     permissions:
 #       actions: read
 #       contents: read
+#       security-events: write
 #     with:
 #       working-directory: .
 #       python-versions: '["3.13", "3.15"]'
@@ -33,6 +34,22 @@
 # `dependency-review: false` when unavailable for the caller repository.
 # `audit: false` disables vulnerability scanning. Audit results depend on the
 # current vulnerability database and require network access.
+#
+# ### CodeQL
+#
+# CodeQL scans Python once per workflow call across the repository, independent
+# of `working-directory` and the Python version matrix. Results appear in GitHub
+# code scanning. Grant `security-events: write` to the calling job.
+# If [GitHub default setup](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
+# already scans the repository, switch to advanced setup or set `code-ql: ""`.
+# When calling this workflow for multiple projects, enable CodeQL on one call.
+#
+# To use a CodeQL configuration file, specify its path from the repository root.
+#
+# ```yaml
+# with:
+#   code-ql: '{"languages":"python","config-file":".github/codeql/config.yml"}'
+# ```
 #
 # ### Python projects
 #
@@ -77,7 +94,7 @@
 # on other versions. Custom commands receive CI_TEST_COVERAGE and CI_REPORTS_DIR.
 # The lint and test actions validate their outputs and upload report artifacts,
 # including after command failure. Missing or malformed required reports fail the action.
-# Producer calls require actions: read and contents: read.
+# Report producers use `actions: read` and `contents: read`.
 #
 # The caller publishes those artifacts once with `publish-ci-reports.yml`.
 # See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
@@ -118,6 +135,10 @@ name: Python Continuous Integration
         description: Check production dependencies for known vulnerabilities.
         type: boolean
         default: true
+      code-ql:
+        description: CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.
+        type: string
+        default: "python"
       dependency-review:
         description: Review dependency changes on pull requests. Requires GitHub dependency review availability.
         type: boolean
@@ -142,6 +163,7 @@ jobs:
       primary-version: ${{ steps.config.outputs.primary-version }}
       lint: ${{ steps.config.outputs.lint }}
       test: ${{ steps.config.outputs.test }}
+      code-ql: ${{ steps.config.outputs.code-ql }}
       package-enabled: ${{ steps.config.outputs.package-enabled }}
       package-tests: ${{ steps.config.outputs.package-tests }}
     steps:
@@ -151,6 +173,7 @@ jobs:
           VERSIONS: ${{ inputs.python-versions }}
           LINT: ${{ inputs.lint }}
           TEST: ${{ inputs.test }}
+          CODE_QL: ${{ inputs.code-ql }}
           PACKAGE: ${{ inputs.package }}
           DIRECTORY: ${{ inputs.working-directory }}
           CHECKS: ${{ inputs.checks }}
@@ -162,14 +185,14 @@ jobs:
                 new Set(versions).size !== versions.length) {
               throw new Error('versions must be a nonempty JSON array of unique numeric version strings.');
             }
-            function options(name, input, defaults) {
+            function options(name, input, defaults, shorthand = 'command') {
               const value = input.trim();
               if (['', 'false', 'null'].includes(value)) return null;
               let config;
               if (value === 'true') config = {};
               else if (value.startsWith('{') || value.startsWith('[')) config = JSON.parse(value);
-              else config = {command: value};
-              if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(name + ' must be a command or JSON object.');
+              else config = {[shorthand]: value};
+              if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error(name + ' must be a string or JSON object.');
               const unknown = Object.keys(config).filter(key => !Object.hasOwn(defaults, key));
               if (unknown.length) throw new Error('Unknown ' + name + ' options: ' + unknown.join(', '));
               config = {...defaults, ...config};
@@ -180,6 +203,8 @@ jobs:
             }
             const lint = options('lint', process.env.LINT, {command: ''});
             const test = options('test', process.env.TEST, {command: '', coverage: true});
+            const codeQL = options('code-ql', process.env.CODE_QL, {languages: '', 'config-file': ''}, 'languages');
+            if (codeQL && !codeQL.languages.trim()) throw new Error('code-ql.languages must be a nonempty string.');
             let pkg;
             try { pkg = JSON.parse(process.env.PACKAGE.trim() || 'false'); }
             catch { throw new Error('package must be true, false or an object with tests.'); }
@@ -203,6 +228,27 @@ jobs:
             core.setOutput('primary-version', primary);
             core.setOutput('lint', JSON.stringify(lint));
             core.setOutput('test', JSON.stringify(test));
+            core.setOutput('code-ql', JSON.stringify(codeQL));
+  code-ql:
+    name: 🛡️ CodeQL Analysis
+    needs: configuration
+    if: inputs.checks && needs.configuration.outputs.code-ql != 'null'
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
+          config-file: ${{ fromJSON(needs.configuration.outputs.code-ql).config-file }}
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
   dependency-review:
     if: inputs.checks && inputs.dependency-review && github.event_name == 'pull_request'
     runs-on: ${{ fromJSON(inputs.runs-on) }}

@@ -54,6 +54,22 @@ test("rejects ambiguous or unbounded version matrices", async () => {
   }
 });
 
+test("CodeQL defaults to Python and accepts a language, a config file or an opt-out", async () => {
+  const codeQL = async (env) => JSON.parse((await parse(env))["code-ql"]);
+  assert.equal((await codeQL()).languages, "python");
+  assert.equal(await codeQL({ CODE_QL: "" }), null);
+
+  const options = { languages: "python", "config-file": ".github/codeql.yml" };
+  assert.deepEqual(await codeQL({ CODE_QL: JSON.stringify(options) }), options);
+  for (const value of [
+    '{"languages":" "}',
+    '{"languages":"python","config-file":false}',
+    '{"languages":"python","config":"ignored"}',
+  ]) {
+    await assert.rejects(() => parse({ CODE_QL: value }), /code-ql/);
+  }
+});
+
 test("disables checks and preserves explicitly supplied command bytes", async () => {
   for (const value of ["", "false", "null"]) {
     const result = await parse({ LINT: value, TEST: value });

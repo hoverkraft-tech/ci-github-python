@@ -18,7 +18,7 @@ jobs:
       code-quality: write
   release:
     needs: ci
-    if: github.event_name != 'schedule' && vars.CI_BOT_APP_CLIENT_ID != ''
+    if: vars.CI_BOT_APP_CLIENT_ID != ''
     uses: hoverkraft-tech/ci-github-publish/.github/workflows/release-actions.yml@9ab156fa0791c10ab8f27f50c28c69bdb664bdcc # 3.1.4
     permissions:
       contents: read
@@ -36,5 +36,3 @@ jobs:
     tags:
       - "*"
   workflow_dispatch: null
-  schedule:
-    - cron: 25 8 * * 1

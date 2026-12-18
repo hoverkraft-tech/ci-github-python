@@ -87,6 +87,10 @@ embedded tool versions and the Node version file. Release changes use Convention
 Commits and the shared `ci-github-publish` preparation, planning, creation and
 documentation workflows. Internal workflow filenames retain the `__` prefix.
 
+The scheduled release runs the same checks as main CI once a week, even
+when the release bot is disabled. Main CI runs on pushes to main, tags and
+manual dispatches.
+
 Set `CI_BOT_APP_CLIENT_ID` and `CI_BOT_APP_PRIVATE_KEY` for the internal release
 and Renovate automation. Enable the CI bot only after repository settings and
 branch protection are configured. Release and generated-documentation writes

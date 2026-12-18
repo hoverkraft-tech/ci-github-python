@@ -100,21 +100,17 @@ build backend in `build-system.requires` for reproducible builds.
 Build backends execute code; Python has no general equivalent to npm's
 `ignore-scripts` switch. The action does not publish to PyPI.
 
-### Reports and coverage
+### Report artifacts
 
 Every runtime retains detailed test results. The highest configured version runs
 lint and coverage once. Default pytest commands disable coverage instrumentation
 on other versions. Custom commands receive CI_TEST_COVERAGE and CI_REPORTS_DIR.
-Outputs are validated by the test action, including after command failure.
+The lint and test actions validate their outputs and upload report artifacts,
+including after command failure. Missing or malformed required reports fail the action.
+Producer calls require actions: read and contents: read.
 
-Call ci-github-common's publish-ci-reports.yml once after all producer jobs with
-job-results: toJSON(needs). No report plans or artifact IDs need forwarding.
-Producer calls need actions: read and contents: read. The reporting caller grants
-actions: read, contents: read, pull-requests: write, code-quality: write,
-id-token: write and security-events: write; internal publisher jobs narrow these.
-Lint and test results default to annotations. Coverage defaults to GitHub when
-available, then a comment or summary. Choose destinations using lint-reporters,
-test-results-reporters and test-coverage-reporters on that single reporting call.
+The caller publishes those artifacts once with `publish-ci-reports.yml`.
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/44d42ca06b9f722d8ab79af4f588f30ad1e16bc5/docs/usage/ci-reports.md#consumer-workflow).
 
 ### Permissions
 

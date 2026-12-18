@@ -1,12 +1,13 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { createRequire } = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const YAML = require("yaml");
 
 function loadActionStep(actionFile, id) {
-  const action = YAML.parse(fs.readFileSync(actionFile, "utf8"));
+  const { parse } = createRequire(actionFile)("yaml");
+  const action = parse(fs.readFileSync(actionFile, "utf8"));
   return action.runs.steps.find((step) => step.id === id);
 }
 

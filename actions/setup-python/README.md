@@ -60,7 +60,7 @@ steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     with:
       persist-credentials: false
-  - uses: hoverkraft-tech/ci-github-python/actions/setup-python@main
+  - uses: hoverkraft-tech/ci-github-python/actions/setup-python@<commit-sha>
     with:
       working-directory: .
 ```

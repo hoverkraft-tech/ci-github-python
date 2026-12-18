@@ -34,17 +34,20 @@ outputs:
 runs:
   using: composite
   steps:
-    - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    - name: Resolve the test working directory
+      id: directory
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         working-directory: ${{ inputs.working-directory }}
-    - id: validate
+    - name: Validate the coverage option
+      id: validate
       shell: bash
       env:
         COVERAGE: ${{ inputs.coverage }}
       run: |
         case "$COVERAGE" in true|false) ;; *) echo "coverage must be true or false." >&2; exit 1 ;; esac
-    - id: definition
+    - name: Prepare the test report directory and metadata
+      id: prepare
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         DIRECTORY: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
@@ -54,19 +57,21 @@ runs:
         script: |
           const reports = [{kind: 'test'}];
           if (process.env.COVERAGE === 'true') reports.push({kind: 'coverage', language: 'Python'});
-          const runtime = await exec.getExecOutput('uv', ['run', '--locked', 'python', '-c', 'import platform; print(platform.python_version())'], {cwd: process.env.WORKING_DIRECTORY, silent: true});
-          core.setOutput('definition', {name: 'Python tests', project: process.env.DIRECTORY, variant: {runtime: runtime.stdout.trim()}, reports});
-    - id: prepare
-      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-      with:
-        script: |
+          const { stdout } = await exec.getExecOutput('uv', ['run', '--locked', 'python', '--version'], {
+            cwd: process.env.WORKING_DIRECTORY,
+            silent: true,
+          });
           const fs = require('node:fs');
           const path = require('node:path');
           core.setOutput('report-directory', fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ci-reports-')));
-          core.setOutput('definition', process.env.REPORT_DEFINITION);
-      env:
-        REPORT_DEFINITION: ${{ steps.definition.outputs.definition }}
-    - id: run
+          core.setOutput('definition', {
+            name: 'Python tests',
+            project: process.env.DIRECTORY,
+            variant: {runtime: stdout.trim().replace(/^Python /, '')},
+            reports,
+          });
+    - name: Test the installed project
+      id: run
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       env:
@@ -91,10 +96,10 @@ runs:
           args+=(--no-cov)
         fi
         uv run --locked pytest "${args[@]}"
-    - id: reports
-      name: Prepare and retain reports
+    - name: Retain test results and coverage
+      id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

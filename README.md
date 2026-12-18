@@ -46,15 +46,19 @@ if GitHub already scans your repository.
 
 ## Reusable workflows
 
-| Workflow                                                                     | Description                                              |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [Python Continuous Integration](.github/workflows/continuous-integration.md) | Run opinionated checks with project-owned configuration. |
+| Workflow                                                                       | Description                                                                                     |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| [Python Continuous Integration](.github/workflows/continuous-integration.md)   | Run opinionated checks with project-owned configuration.                                        |
+| [Prepare Python Package Release](.github/workflows/prepare-package-release.md) | Plan a Python package release without changing the repository.                                  |
+| [Publish Python release](.github/workflows/release.md)                         | Publish the wheel and source distribution tested by continuous integration to a GitHub release. |
 
 <!-- workflows:end -->
 
 See the [quick start](.github/workflows/continuous-integration.md#quick-start)
 for a complete CI example and [report artifacts](.github/workflows/continuous-integration.md#report-artifacts)
 for publishing one report across all tested versions.
+The [release example](.github/workflows/release.md#example) shows how to publish
+the tested wheel and source distribution to a GitHub release.
 
 <!-- actions:start -->
 
@@ -69,9 +73,9 @@ for publishing one report across all tested versions.
 
 ### Package
 
-| Action                                                     | Description                                                        |
-| ---------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Test Python distribution](actions/package/test/README.md) | Build and test a wheel and source distribution in clean consumers. |
+| Action                                                     | Description                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
+| [Test Python distribution](actions/package/test/README.md) | Build, test and retain a Python wheel and source distribution. |
 
 <!-- actions:end -->
 

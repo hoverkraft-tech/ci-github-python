@@ -3,19 +3,20 @@ GIT_COMMON_DIR := $(shell git rev-parse --path-format=absolute --git-common-dir)
 .PHONY: help setup deps-audit test test-fixture lint-fixture lint lint-fix docs ci
 
 LINTER_IMAGE := ci-github-python-linter:local
+TEST_PACKAGES := $(patsubst %/package.json,%,$(wildcard actions/*/package.json tests/*/package.json))
 
 help: ## Display commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-24s %s\n", $$1, $$2}'
 
 setup: ## Install development and fixture dependencies
-	npm ci --ignore-scripts --no-audit --no-fund
+	$(call run_npm_for_packages,ci --ignore-scripts --no-audit --no-fund)
 	cd tests/python-project && uv sync --locked
 
-deps-audit: ## Audit development dependencies without changing the lockfile
-	npm audit
+deps-audit: ## Audit dependencies in each test package
+	$(call run_npm_for_packages,audit)
 
-test: ## Test configuration and action boundaries
-	npm test
+test: ## Run action and workflow script tests
+	$(call run_npm_for_packages,test)
 
 test-fixture: ## Run the real language fixture
 	cd tests/python-project && uv run --locked pytest
@@ -43,6 +44,13 @@ ci: ## Run checks without rewriting source
 	$(MAKE) lint-fixture
 	$(MAKE) test-fixture
 	$(MAKE) lint
+
+define run_npm_for_packages
+	@set -eu; \
+	for directory in $(TEST_PACKAGES); do \
+		npm --prefix "$$directory" $(1); \
+	done
+endef
 
 define run_linter
 	docker build --build-arg UID=$(shell id -u) --build-arg GID=$(shell id -g) --tag $(LINTER_IMAGE) .

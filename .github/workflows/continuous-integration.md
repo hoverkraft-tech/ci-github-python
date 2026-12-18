@@ -40,7 +40,7 @@ on: [push, pull_request]
 permissions: {}
 jobs:
   python:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@main
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@<commit-sha>
     permissions:
       actions: read
       contents: read
@@ -77,10 +77,11 @@ already scans the repository, switch to advanced setup or set `code-ql: ""`.
 When calling this workflow for multiple projects, enable CodeQL on one call.
 
 To use a CodeQL configuration file, specify its path from the repository root.
+The language defaults to Python when the object only supplies a config file.
 
 ```yaml
 with:
-  code-ql: '{"languages":"python","config-file":".github/codeql/config.yml"}'
+  code-ql: '{"config-file":".github/codeql/config.yml"}'
 ```
 
 ### Python projects
@@ -104,7 +105,9 @@ then runs pip-audit. Development groups and the project itself are excluded.
 Registry dependencies with hashes are the supported audit input; direct
 VCS or editable dependencies may need a project-specific audit workflow.
 
-Distribution checks are opt-in:
+### Distribution checks
+
+Set `package: "true"` to test the current project version, or supply smoke tests.
 
 ```yaml
 with:
@@ -117,7 +120,12 @@ the supplied commands outside the source checkout. `PACKAGE_NAME`,
 `PACKAGE_VERSION` and the consumer venv's `PATH` are available. Pin the
 build backend in `build-system.requires` for reproducible builds.
 Build backends execute code; Python has no general equivalent to npm's
-`ignore-scripts` switch. The action does not publish to PyPI.
+`ignore-scripts` switch.
+
+For a [GitHub release](release.md), pass the prepared tag as `package` or
+supply both `tag` and `tests` in the JSON object. Once the enabled checks pass,
+the workflow builds the distributions, retains the tested files for seven days
+and returns `package-artifact-id`. It never publishes them.
 
 ### Report artifacts
 
@@ -129,7 +137,7 @@ including after command failure. Missing or malformed required reports fail the 
 Report producers use `actions: read` and `contents: read`.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.1/.github/workflows/publish-ci-reports.md#consumer-workflow).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.2/.github/workflows/publish-ci-reports.md#consumer-workflow).
 
 ### Permissions
 
@@ -188,7 +196,7 @@ jobs:
       # Default: `true`
       audit: true
 
-      # CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.
+      # CodeQL language or JSON options (languages, config-file). An empty string disables CodeQL.
       # Default: `python`
       code-ql: python
 
@@ -196,7 +204,7 @@ jobs:
       # Default: `true`
       dependency-review: true
 
-      # false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.
+      # false disables packaging. true tests the current project version. A prepared tag builds a release. A JSON object accepts tag and tests (Bash smoke commands).
       # Default: `false`
       package: "false"
 
@@ -222,9 +230,9 @@ jobs:
 | **`lint`**              | true for defaults, a Bash command, or JSON options (command). false, null or empty disables lint.                                                                                   | **false**    | **string**  | `true`              |
 | **`test`**              | true for defaults, a Bash command, or JSON options (command, coverage). false, null or empty disables tests.                                                                        | **false**    | **string**  | `true`              |
 | **`audit`**             | Check production dependencies for known vulnerabilities.                                                                                                                            | **false**    | **boolean** | `true`              |
-| **`code-ql`**           | CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.                                                                         | **false**    | **string**  | `python`            |
+| **`code-ql`**           | CodeQL language or JSON options (languages, config-file). An empty string disables CodeQL.                                                                                          | **false**    | **string**  | `python`            |
 | **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                         | **false**    | **boolean** | `true`              |
-| **`package`**           | false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.                  | **false**    | **string**  | `false`             |
+| **`package`**           | false disables packaging. true tests the current project version. A prepared tag builds a release. A JSON object accepts tag and tests (Bash smoke commands).                       | **false**    | **string**  | `false`             |
 | **`uv-version`**        | Pinned uv release.                                                                                                                                                                  | **false**    | **string**  | `0.13.14`           |
 
 <!-- inputs:end -->
@@ -233,6 +241,13 @@ jobs:
 <!-- secrets:end -->
 
 <!-- outputs:start -->
+
+## Outputs
+
+| **Output**                | **Description**                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| **`package-artifact-id`** | ID of the tested wheel and source distribution, empty when packaging is disabled. |
+
 <!-- outputs:end -->
 
 <!-- jscpd:ignore-end -->

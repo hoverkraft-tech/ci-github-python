@@ -1,13 +1,15 @@
-name: Internal - Test setup-python action
-"on":
-  workflow_call: null
+name: Internal - Tests for setup-python action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   setup-python:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      actions: read
       contents: read
     steps:
       - name: Arrange - Check out the repository
@@ -16,10 +18,10 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Act - Detect the runtime and install dependencies
+        id: setup
         uses: $/actions/setup-python
         with:
           working-directory: tests/python-project
-        id: setup
       - name: Assert - Locked development environment is installed
         shell: bash
         run: |

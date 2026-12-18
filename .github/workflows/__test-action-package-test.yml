@@ -1,8 +1,10 @@
----
-name: Internal - Test package/test action
-"on":
-  workflow_call: null
+name: Internal - Tests for package/test action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   package-test:
     runs-on: ubuntu-latest
@@ -19,6 +21,7 @@ jobs:
         with:
           working-directory: tests/python-project
       - name: Act - Test wheel and sdist in separate consumers
+        id: snapshot
         uses: $/actions/package/test
         with:
           working-directory: tests/python-project
@@ -38,16 +41,25 @@ jobs:
             PY
       - name: Assert - Both distributions used distinct consumers
         shell: bash
-        run: test "$(sort -u "$RUNNER_TEMP/tested-consumers.txt" | wc -l)" -eq 2
+        env:
+          ARTIFACT_ID: ${{ steps.snapshot.outputs.artifact-id }}
+        run: |
+          test -n "$ARTIFACT_ID"
+          test "$(sort -u "$RUNNER_TEMP/tested-consumers.txt" | wc -l)" -eq 2
       - name: Act - Propagate a consumer test failure
+        id: failed-package
+        continue-on-error: true
         uses: $/actions/package/test
         with:
           working-directory: tests/python-project
+          tag: v1.2.3
           commands: exit 19
-        id: failed-package
-        continue-on-error: true
-      - name: Assert - Failed smoke test fails the action
+      - name: Assert - Failed tests leave no artifact or version changes
         shell: bash
-        run: test "$OUTCOME" = failure
         env:
           OUTCOME: ${{ steps.failed-package.outcome }}
+          ARTIFACT_ID: ${{ steps.failed-package.outputs.artifact-id }}
+        run: |
+          test "$OUTCOME" = failure
+          test -z "$ARTIFACT_ID"
+          git diff --exit-code -- tests/python-project/pyproject.toml tests/python-project/uv.lock

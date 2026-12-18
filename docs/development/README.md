@@ -39,27 +39,29 @@ tool versions when rebuilding. Rebuild after changing the configuration or lockf
 
 ## Coverage
 
-The Node tests execute workflow configuration directly to check matrix selection,
-disable switches and invalid input.
+The [workflow suites](../../tests/workflows) execute the inline scripts for CI,
+release preparation and publication. They check matrix selection, invalid inputs,
+tag retries and artifact ownership without creating releases.
 Action contract tests live beside each action as `action.test.cjs`, including
 [setup](../../actions/setup-python/action.test.cjs),
 [lint](../../actions/lint/action.test.cjs) and [test](../../actions/test/action.test.cjs).
 They execute the actual Bash and JavaScript from adjacent action metadata to
 check quoting, failure propagation, setup preconditions and artifact selection.
-`make test` discovers these files and the workflow configuration tests.
-Use `npm run test:watch` from the repository root to rerun them as you edit.
 
-`__checks.yml` runs the root package once through
-[Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.0/.github/workflows/continuous-integration.md).
-The same `npm test` command discovers all four suites locally and in CI.
-Node.js CI scans JavaScript with CodeQL. Local `make ci` includes
-`make deps-audit` for the npm lockfile. The language fixture has its own
-dependency audit in CI.
+Each suite directory owns its npm manifest and lockfile. Run `make test` for
+all packages or `npm --prefix actions/lint run test:watch` for one action.
+Use `npm --prefix tests/workflows test` for the reusable workflows.
+
+`__checks.yml` calls [Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.1/.github/workflows/continuous-integration.md)
+for each test package. The first job handles JavaScript CodeQL and repository-wide
+dependency review. Add new test packages to that matrix. The Makefile discovers
+them from their manifests and `make deps-audit` checks each lockfile.
 
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 `__test-workflow-continuous-integration.yml` tests the public workflow with real
-fixture versions and with checks disabled. `__shared-ci.yml` publishes reports
-once and checks completion.
+fixture versions and with checks disabled. It downloads the tested wheel and
+source distribution by artifact ID. `__shared-ci.yml` publishes reports once
+and checks completion.
 These GitHub runner/artifact boundaries cannot be covered by local unit tests.
 The fixture is deliberately small; it validates action wiring rather than the
 language's arithmetic implementation.
@@ -94,9 +96,10 @@ runs the same checks before planning a release. The release and Renovate jobs
 require the organization's variable `CI_BOT_APP_CLIENT_ID` and secret
 `CI_BOT_APP_PRIVATE_KEY`. Public workflows need neither credential.
 
-The release automation versions this Actions repository. It does not publish
-consumer libraries or application binaries. Configure consumer publishing in
-the consumer repository using its registry and release policy.
+`__release.yml` versions this Actions repository. Consumer repositories call
+[the public release workflows](../../.github/workflows/release.md#example)
+to publish tested distributions to GitHub. Registry publishing stays in the
+consumer repository.
 
 ## Branding
 

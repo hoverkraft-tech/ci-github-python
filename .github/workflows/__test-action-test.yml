@@ -1,7 +1,10 @@
-name: Internal - Test test action
-"on":
-  workflow_call: null
+name: Internal - Tests for test action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,21 +15,22 @@ jobs:
     outputs:
       artifact-id: ${{ steps.check.outputs.report-artifact-id }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Arrange - Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-        name: Arrange - Check out the repository
-      - uses: $/actions/setup-python
+      - name: Arrange - Install dependencies
+        uses: $/actions/setup-python
         with:
           working-directory: tests/python-project
-        name: Arrange - Install dependencies
-      - id: check
+      - name: Act - Run default tests
+        id: check
         uses: $/actions/test
         with:
           working-directory: tests/python-project
           coverage: "false"
-        name: Act - Run default tests
+
   verify:
     needs: test
     runs-on: ubuntu-latest
@@ -36,7 +40,7 @@ jobs:
       contents: read
     steps:
       - name: Arrange - Download the test report for verification
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
         with:
           artifact-ids: ${{ needs.test.outputs.artifact-id }}
           path: ${{ runner.temp }}/retained-reports

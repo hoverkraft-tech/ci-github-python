@@ -3,6 +3,9 @@
 Status: Accepted
 Date: 2026-11-23
 
+[ADR 0002](0002-consumer-release-artifacts.md) extends the initial CI scope
+to cover consumer releases on GitHub.
+
 ## Context
 
 Create a distinct sibling of ci-github-nodejs and ci-github-php, preserving

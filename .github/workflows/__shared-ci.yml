@@ -1,7 +1,10 @@
 name: Internal - Common Continuous Integration tasks
-"on":
-  workflow_call: null
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   checks:
     uses: $/.github/workflows/__checks.yml

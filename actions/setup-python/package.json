@@ -1,7 +1,7 @@
 {
-  "name": "ci-github-python-validation",
+  "name": "setup-python-action-tests",
   "private": true,
-  "description": "Development-only tests for GitHub Actions configuration",
+  "description": "Test Python project and dependency setup",
   "type": "commonjs",
   "scripts": {
     "test": "node --test",

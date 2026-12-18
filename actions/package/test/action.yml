@@ -1,7 +1,7 @@
 ---
 name: Test Python distribution
 description: |
-  Build and test a wheel and source distribution in clean consumers.
+  Build, test and retain a Python wheel and source distribution.
 
   Declare `build-system` in `pyproject.toml` and pin its backend in
   `build-system.requires`. The action runs `uv build --no-sources`, installs the
@@ -13,8 +13,12 @@ description: |
   to check the installed distribution. Command failures fail the action.
   Temporary environments are cleaned after success or failure. Build backends
   execute code; there is no general equivalent to npm's `ignore-scripts` switch.
-  The action does not publish to PyPI. Enable it in the reusable workflow with
-  `package: "true"` or a JSON object containing `tests`.
+
+  By default the action tests the locked project version. For a
+  [GitHub release](../../../.github/workflows/release.md), supply the prepared
+  tag. The action sets the static version for the build with uv and restores
+  the original manifest afterwards. Only successful checks retain an artifact.
+  The action never publishes to a registry.
 
   <!-- jscpd:ignore-start -->
   <!-- Shared setup and reporting guidance for standalone actions. -->
@@ -32,49 +36,100 @@ inputs:
   working-directory:
     description: uv package directory with a build-system.
     default: .
+  tag:
+    description: Optional prepared release tag, such as v1.2.3. Omit to test the current project version.
+    default: ""
   commands:
     description: Optional trusted Bash smoke tests run separately against the installed wheel and sdist. The consumer venv is on PATH; PACKAGE_NAME and PACKAGE_VERSION identify the distribution. Source checkout is not the working directory.
     default: ""
+outputs:
+  artifact-id:
+    description: ID of the artifact containing the tested wheel and source distribution.
+    value: ${{ steps.upload.outputs.artifact-id }}
 runs:
   using: composite
   steps:
-    - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    - name: Resolve the package directory
+      id: directory
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         working-directory: ${{ inputs.working-directory }}
-    - id: package
+
+    - name: Build the wheel and source distribution
+      id: build
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       env:
+        TAG: ${{ inputs.tag }}
+      run: |
+        uv lock --check
+        stage=$(mktemp -d "$RUNNER_TEMP/python-package.XXXXXXXX")
+        echo "stage=$stage" >> "$GITHUB_OUTPUT"
+        if [[ -n "$TAG" ]]; then
+          cp -p pyproject.toml "$stage/pyproject.toml"
+          trap 'cp -p "$stage/pyproject.toml" pyproject.toml' EXIT
+          metadata=$(uv version --frozen --output-format json -- "$TAG")
+        else
+          metadata=$(uv version --frozen --output-format json)
+        fi
+        name=$(jq -er .package_name <<< "$metadata")
+        version=$(jq -er .version <<< "$metadata")
+        uv build --package "$name" --no-sources --out-dir "$stage/dist"
+        {
+          echo "name=$name"
+          echo "version=$version"
+          echo "suffix=${stage##*.}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Install and test each distribution in a clean environment
+      shell: bash
+      working-directory: ${{ steps.directory.outputs.absolute-path }}
+      env:
+        STAGE: ${{ steps.build.outputs.stage }}
+        PACKAGE_NAME: ${{ steps.build.outputs.name }}
+        PACKAGE_VERSION: ${{ steps.build.outputs.version }}
         COMMANDS: ${{ inputs.commands }}
       run: |
-        scratch=$(mktemp -d "$RUNNER_TEMP/python-package.XXXXXX")
-        trap 'rm -rf "$scratch"' EXIT
-        uv lock --check
-        uv build --no-sources --out-dir "$scratch/dist"
-        metadata=$(uv run --locked python -c 'import json,tomllib; p=tomllib.load(open("pyproject.toml","rb")); assert "build-system" in p, "Declare build-system"; print(json.dumps(p["project"]["name"]))')
-        PACKAGE_NAME=$(uv run --locked python -c 'import json,sys; print(json.loads(sys.argv[1]))' "$metadata")
-        export PACKAGE_NAME
         shopt -s nullglob
-        wheels=("$scratch"/dist/*.whl)
-        sources=("$scratch"/dist/*.tar.gz)
-        if [ "${#wheels[@]}" -ne 1 ] || [ "${#sources[@]}" -ne 1 ]; then
+        wheels=("$STAGE"/dist/*.whl)
+        sources=("$STAGE"/dist/*.tar.gz)
+        if (( ${#wheels[@]} != 1 || ${#sources[@]} != 1 )); then
           echo 'Expected exactly one wheel and one source distribution.' >&2
           exit 1
         fi
         for artifact in "${wheels[0]}" "${sources[0]}"; do
-          consumer=$(mktemp -d "$scratch/consumer.XXXXXX")
+          consumer=$(mktemp -d "$STAGE/consumer.XXXXXX")
           uv venv "$consumer/.venv"
-          uv pip install --python "$consumer/.venv/bin/python" "$artifact"
-          uv pip check --python "$consumer/.venv/bin/python"
           (
             cd "$consumer"
             unset PYTHONPATH PYTHONHOME VIRTUAL_ENV UV_PROJECT_ENVIRONMENT
             export PATH="$consumer/.venv/bin:$PATH"
-            PACKAGE_VERSION=$(python -I -c 'import importlib.metadata,os; print(importlib.metadata.version(os.environ["PACKAGE_NAME"]))')
-            export PACKAGE_VERSION
-            if [ -n "$COMMANDS" ]; then
+            uv pip install --python .venv/bin/python "$artifact"
+            uv pip check --python .venv/bin/python
+            uv pip show --python .venv/bin/python "$PACKAGE_NAME" | grep -Fx "Version: $PACKAGE_VERSION"
+            if [[ -n "$COMMANDS" ]]; then
               bash --noprofile --norc -e -u -o pipefail -c "$COMMANDS"
             fi
           )
         done
+
+    - name: Retain the tested distributions
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: python-release-${{ inputs.tag || 'snapshot' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.build.outputs.suffix }}
+        path: |
+          ${{ steps.build.outputs.stage }}/dist/*.whl
+          ${{ steps.build.outputs.stage }}/dist/*.tar.gz
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 7
+
+    - name: Clean up the temporary distributions and consumers
+      if: always() && steps.build.outputs.stage != ''
+      shell: bash
+      env:
+        STAGE: ${{ steps.build.outputs.stage }}
+      run: |
+        [[ "$STAGE" == "$RUNNER_TEMP"/python-package.* ]]
+        rm -rf -- "$STAGE"

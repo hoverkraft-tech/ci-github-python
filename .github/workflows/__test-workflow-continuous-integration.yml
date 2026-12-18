@@ -1,27 +1,58 @@
 name: Internal - Test continuous integration workflow
-"on":
-  workflow_call: null
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   fixture:
+    name: Act - Run the Python matrix and test a release candidate
     uses: $/.github/workflows/continuous-integration.yml
-    permissions:
+    permissions: &ci-permissions
       actions: read
       contents: read
       security-events: write
     with:
       working-directory: tests/python-project
       python-versions: '["3.13", "3.15"]'
+      # The first Node.js job already reviews dependency changes across the repository.
       dependency-review: false
-      package: '{"tests": "python -I -c \"from ci_python_fixture import add; assert add(2, 3) == 5\""}'
+      package: >-
+        {"tag":"v1.2.3-rc.1","tests":"test \"$PACKAGE_VERSION\" = 1.2.3rc1\npython -I -c \"from ci_python_fixture import add; assert add(2, 3) == 5\""}
+
   checks-disabled:
+    name: Act - Disable checks for a missing project
     uses: $/.github/workflows/continuous-integration.yml
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
+    permissions: *ci-permissions
     with:
       checks: false
       working-directory: must-not-exist
       lint: exit 99
       test: exit 99
+      package: "true"
+
+  verify:
+    name: Assert - Verify the public package output
+    needs: [fixture, checks-disabled]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Assert - Disabled checks produced no package
+        shell: bash
+        env:
+          PACKAGE_ID: ${{ needs.checks-disabled.outputs.package-artifact-id }}
+        run: test -z "$PACKAGE_ID"
+      - name: Assert - Download the tested distributions by ID
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+        with:
+          artifact-ids: ${{ needs.fixture.outputs.package-artifact-id }}
+          path: ${{ runner.temp }}/release
+      - name: Assert - Only the prepared wheel and source distribution were retained
+        shell: bash
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          test -s ci_python_fixture-1.2.3rc1-py3-none-any.whl
+          test -s ci_python_fixture-1.2.3rc1.tar.gz
+          test "$(find . -type f | wc -l)" -eq 2

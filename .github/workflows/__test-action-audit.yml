@@ -1,8 +1,10 @@
----
-name: Internal - Test audit action
-"on":
-  workflow_call: null
+name: Internal - Tests for audit action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   audit:
     runs-on: ubuntu-latest

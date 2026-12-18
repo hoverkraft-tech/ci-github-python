@@ -8,7 +8,7 @@
 # permissions: {}
 # jobs:
 #   python:
-#     uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@main
+#     uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@<commit-sha>
 #     permissions:
 #       actions: read
 #       contents: read
@@ -45,10 +45,11 @@
 # When calling this workflow for multiple projects, enable CodeQL on one call.
 #
 # To use a CodeQL configuration file, specify its path from the repository root.
+# The language defaults to Python when the object only supplies a config file.
 #
 # ```yaml
 # with:
-#   code-ql: '{"languages":"python","config-file":".github/codeql/config.yml"}'
+#   code-ql: '{"config-file":".github/codeql/config.yml"}'
 # ```
 #
 # ### Python projects
@@ -72,7 +73,9 @@
 # Registry dependencies with hashes are the supported audit input; direct
 # VCS or editable dependencies may need a project-specific audit workflow.
 #
-# Distribution checks are opt-in:
+# ### Distribution checks
+#
+# Set `package: "true"` to test the current project version, or supply smoke tests.
 #
 # ```yaml
 # with:
@@ -85,7 +88,12 @@
 # `PACKAGE_VERSION` and the consumer venv's `PATH` are available. Pin the
 # build backend in `build-system.requires` for reproducible builds.
 # Build backends execute code; Python has no general equivalent to npm's
-# `ignore-scripts` switch. The action does not publish to PyPI.
+# `ignore-scripts` switch.
+#
+# For a [GitHub release](release.md), pass the prepared tag as `package` or
+# supply both `tag` and `tests` in the JSON object. Once the enabled checks pass,
+# the workflow builds the distributions, retains the tested files for seven days
+# and returns `package-artifact-id`. It never publishes them.
 #
 # ### Report artifacts
 #
@@ -97,7 +105,7 @@
 # Report producers use `actions: read` and `contents: read`.
 #
 # The caller publishes those artifacts once with `publish-ci-reports.yml`.
-# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.1/.github/workflows/publish-ci-reports.md#consumer-workflow).
+# See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.2/.github/workflows/publish-ci-reports.md#consumer-workflow).
 #
 name: Python Continuous Integration
 "on":
@@ -136,7 +144,7 @@ name: Python Continuous Integration
         type: boolean
         default: true
       code-ql:
-        description: CodeQL language or JSON object with languages and an optional config-file. An empty string disables CodeQL.
+        description: CodeQL language or JSON options (languages, config-file). An empty string disables CodeQL.
         type: string
         default: "python"
       dependency-review:
@@ -144,16 +152,22 @@ name: Python Continuous Integration
         type: boolean
         default: true
       package:
-        description:
-          false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands.
-          Does not publish packages.
+        description: >-
+          false disables packaging. true tests the current project version. A prepared tag builds a release.
+          A JSON object accepts tag and tests (Bash smoke commands).
         type: string
         default: "false"
       uv-version:
         description: Pinned uv release.
         type: string
         default: 0.13.14
+    outputs:
+      package-artifact-id:
+        description: ID of the tested wheel and source distribution, empty when packaging is disabled.
+        value: ${{ jobs.package.outputs.artifact-id }}
+
 permissions: {}
+
 jobs:
   configuration:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
@@ -164,8 +178,7 @@ jobs:
       lint: ${{ steps.config.outputs.lint }}
       test: ${{ steps.config.outputs.test }}
       code-ql: ${{ steps.config.outputs.code-ql }}
-      package-enabled: ${{ steps.config.outputs.package-enabled }}
-      package-tests: ${{ steps.config.outputs.package-tests }}
+      package: ${{ steps.config.outputs.package }}
     steps:
       - id: config
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -175,8 +188,6 @@ jobs:
           TEST: ${{ inputs.test }}
           CODE_QL: ${{ inputs.code-ql }}
           PACKAGE: ${{ inputs.package }}
-          DIRECTORY: ${{ inputs.working-directory }}
-          CHECKS: ${{ inputs.checks }}
         with:
           script: |
             const versions = process.env.VERSIONS.trim() ? JSON.parse(process.env.VERSIONS) : [''];
@@ -187,7 +198,7 @@ jobs:
             }
             function options(name, input, defaults, shorthand = 'command') {
               const value = input.trim();
-              if (['', 'false', 'null'].includes(value)) return null;
+              if (['', 'false'].includes(value) || (value === 'null' && name !== 'package')) return null;
               let config;
               if (value === 'true') config = {};
               else if (value.startsWith('{') || value.startsWith('[')) config = JSON.parse(value);
@@ -197,24 +208,19 @@ jobs:
               if (unknown.length) throw new Error('Unknown ' + name + ' options: ' + unknown.join(', '));
               config = {...defaults, ...config};
               for (const [key, value] of Object.entries(config)) {
-                if (Array.isArray(defaults[key]) ? !Array.isArray(value) : typeof value !== typeof defaults[key]) throw new Error(name + '.' + key + ' has the wrong type.');
+                if (typeof value !== typeof defaults[key]) throw new Error(name + '.' + key + ' has the wrong type.');
               }
               return config;
             }
             const lint = options('lint', process.env.LINT, {command: ''});
             const test = options('test', process.env.TEST, {command: '', coverage: true});
-            const codeQL = options('code-ql', process.env.CODE_QL, {languages: '', 'config-file': ''}, 'languages');
+            const codeQL = options('code-ql', process.env.CODE_QL, {languages: 'python', 'config-file': ''}, 'languages');
             if (codeQL && !codeQL.languages.trim()) throw new Error('code-ql.languages must be a nonempty string.');
-            let pkg;
-            try { pkg = JSON.parse(process.env.PACKAGE.trim() || 'false'); }
-            catch { throw new Error('package must be true, false or an object with tests.'); }
-            if (typeof pkg !== 'boolean' && (!pkg || typeof pkg !== 'object' || Array.isArray(pkg))) throw new Error('package must be true, false or an object.');
-            const enabled = pkg !== false;
-            if (typeof pkg === 'boolean') pkg = {};
-            if (Object.keys(pkg).some(key => key !== 'tests')) throw new Error('Unknown package option.');
-            if (typeof (pkg.tests ?? '') !== 'string' || pkg.tests === null) throw new Error('package.tests must be a string.');
-            core.setOutput('package-enabled', enabled);
-            core.setOutput('package-tests', pkg.tests || '');
+            const packaging = options('package', process.env.PACKAGE, {tag: '', tests: ''}, 'tag');
+            if (packaging?.tag && !/^v?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?$/.test(packaging.tag)) {
+              throw new Error('package.tag must be a version such as v1.2.3 or v1.2.3-rc.1.');
+            }
+            core.setOutput('package', JSON.stringify(packaging));
             core.setOutput('versions', versions);
             if (versions.length > 1 && versions.includes('')) throw new Error('Project detection cannot be mixed with explicit versions.');
             const primary = [...versions].sort((a, b) => {
@@ -229,6 +235,7 @@ jobs:
             core.setOutput('lint', JSON.stringify(lint));
             core.setOutput('test', JSON.stringify(test));
             core.setOutput('code-ql', JSON.stringify(codeQL));
+
   code-ql:
     name: 🛡️ CodeQL Analysis
     needs: configuration
@@ -249,18 +256,20 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ fromJSON(needs.configuration.outputs.code-ql).languages }}
+
   dependency-review:
     if: inputs.checks && inputs.dependency-review && github.event_name == 'pull_request'
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
       contents: read
     steps:
-      - &id001
+      - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+
   lint:
     if: inputs.checks && needs.configuration.outputs.lint != 'null'
     needs: configuration
@@ -270,8 +279,8 @@ jobs:
       contents: read
       actions: read
     steps:
-      - *id001
-      - &id002
+      - *checkout
+      - &setup-primary-python
         uses: $/actions/setup-python
         with:
           working-directory: ${{ inputs.working-directory }}
@@ -281,6 +290,7 @@ jobs:
         with:
           working-directory: ${{ inputs.working-directory }}
           command: ${{ fromJSON(needs.configuration.outputs.lint).command }}
+
   test:
     if: inputs.checks && needs.configuration.outputs.test != 'null'
     needs: configuration
@@ -290,10 +300,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
+      - *checkout
       - uses: $/actions/setup-python
         with:
           working-directory: ${{ inputs.working-directory }}
@@ -310,6 +317,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(needs.configuration.outputs.versions) }}
+
   audit:
     if: inputs.checks && inputs.audit
     needs: configuration
@@ -318,22 +326,30 @@ jobs:
     permissions:
       contents: read
     steps:
-      - *id001
-      - *id002
+      - *checkout
+      - *setup-primary-python
       - uses: $/actions/audit
         with:
           working-directory: ${{ inputs.working-directory }}
+
   package:
-    if: inputs.checks && needs.configuration.outputs.package-enabled == 'true'
-    needs: configuration
+    if: >-
+      !cancelled() && inputs.checks && needs.configuration.result == 'success' &&
+      needs.configuration.outputs.package != 'null' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [configuration, dependency-review, lint, test, code-ql, audit]
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      artifact-id: ${{ steps.package.outputs.artifact-id }}
     steps:
-      - *id001
-      - *id002
-      - uses: $/actions/package/test
+      - *checkout
+      - *setup-primary-python
+      - id: package
+        uses: $/actions/package/test
         with:
           working-directory: ${{ inputs.working-directory }}
-          commands: ${{ needs.configuration.outputs.package-tests }}
+          tag: ${{ fromJSON(needs.configuration.outputs.package).tag }}
+          commands: ${{ fromJSON(needs.configuration.outputs.package).tests }}

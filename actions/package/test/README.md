@@ -31,7 +31,7 @@
 
 ## Overview
 
-Build and test a wheel and source distribution in clean consumers.
+Build, test and retain a Python wheel and source distribution.
 
 Declare `build-system` in `pyproject.toml` and pin its backend in
 `build-system.requires`. The action runs `uv build --no-sources`, installs the
@@ -43,8 +43,12 @@ to the trusted Bash smoke tests. For example, use `python -I -c "import my_packa
 to check the installed distribution. Command failures fail the action.
 Temporary environments are cleaned after success or failure. Build backends
 execute code; there is no general equivalent to npm's `ignore-scripts` switch.
-The action does not publish to PyPI. Enable it in the reusable workflow with
-`package: "true"` or a JSON object containing `tests`.
+
+By default the action tests the locked project version. For a
+[GitHub release](../../../.github/workflows/release.md), supply the prepared
+tag. The action sets the static version for the build with uv and restores
+the original manifest afterwards. Only successful checks retain an artifact.
+The action never publishes to a registry.
 
 <!-- jscpd:ignore-start -->
 <!-- Shared setup and reporting guidance for standalone actions. -->
@@ -71,6 +75,9 @@ See the [continuous integration workflow](../../../.github/workflows/continuous-
     # Default: `.`
     working-directory: .
 
+    # Optional prepared release tag, such as v1.2.3. Omit to test the current project version.
+    tag: ""
+
     # Optional trusted Bash smoke tests run separately against the installed wheel and sdist. The consumer venv is on PATH; PACKAGE_NAME and PACKAGE_VERSION identify the distribution. Source checkout is not the working directory.
     commands: ""
 ```
@@ -84,6 +91,7 @@ See the [continuous integration workflow](../../../.github/workflows/continuous-
 | **Input**               | **Description**                                                                                                                                                                                                                 | **Required** | **Default** |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- |
 | **`working-directory`** | uv package directory with a build-system.                                                                                                                                                                                       | **false**    | `.`         |
+| **`tag`**               | Optional prepared release tag, such as v1.2.3. Omit to test the current project version.                                                                                                                                        | **false**    | -           |
 | **`commands`**          | Optional trusted Bash smoke tests run separately against the installed wheel and sdist. The consumer venv is on PATH; PACKAGE_NAME and PACKAGE_VERSION identify the distribution. Source checkout is not the working directory. | **false**    | -           |
 
 <!-- inputs:end -->
@@ -92,6 +100,13 @@ See the [continuous integration workflow](../../../.github/workflows/continuous-
 <!-- secrets:end -->
 
 <!-- outputs:start -->
+
+## Outputs
+
+| **Output**        | **Description**                                                         |
+| ----------------- | ----------------------------------------------------------------------- |
+| **`artifact-id`** | ID of the artifact containing the tested wheel and source distribution. |
+
 <!-- outputs:end -->
 
 <!-- jscpd:ignore-end -->

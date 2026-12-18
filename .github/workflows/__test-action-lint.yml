@@ -1,7 +1,10 @@
-name: Internal - Test lint action
-"on":
-  workflow_call: null
+name: Internal - Tests for lint action
+
+on:
+  workflow_call:
+
 permissions: {}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -22,10 +25,11 @@ jobs:
         with:
           working-directory: tests/python-project
       - name: Act - Run the default lint checks
+        id: check
         uses: $/actions/lint
         with:
           working-directory: tests/python-project
-        id: check
+
   verify:
     needs: lint
     runs-on: ubuntu-latest
@@ -34,8 +38,8 @@ jobs:
       actions: read
       contents: read
     steps:
-      - name: Assert - Download retained lint reports
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+      - name: Arrange - Download the retained lint reports
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
         with:
           artifact-ids: ${{ needs.lint.outputs.artifact-id }}
           path: ${{ runner.temp }}/retained-reports

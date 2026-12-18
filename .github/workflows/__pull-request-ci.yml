@@ -1,9 +1,15 @@
----
 name: Internal - Pull request - Continuous Integration
+
+on:
+  merge_group:
+  pull_request:
+
 permissions: {}
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   ci:
     uses: $/.github/workflows/__shared-ci.yml
@@ -16,6 +22,3 @@ jobs:
       security-events: write
       id-token: write
       code-quality: write
-"on":
-  merge_group: null
-  pull_request:

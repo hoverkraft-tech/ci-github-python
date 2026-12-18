@@ -30,7 +30,7 @@ description: |
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: hoverkraft-tech/ci-github-python/actions/setup-python@main
+    - uses: hoverkraft-tech/ci-github-python/actions/setup-python@<commit-sha>
       with:
         working-directory: .
   ```
@@ -65,11 +65,13 @@ outputs:
 runs:
   using: composite
   steps:
-    - id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    - name: Resolve the uv project directory
+      id: directory
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
       with:
         working-directory: ${{ inputs.working-directory }}
-    - id: validate
+    - name: Check the manifest and lockfile
+      id: validate
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       env:
@@ -80,7 +82,8 @@ runs:
         if [ "$INSTALL_DEPENDENCIES" = true ]; then
           test -f uv.lock || { echo 'Commit uv.lock before running CI.' >&2; exit 1; }
         fi
-    - id: uv
+    - name: Install uv and select Python
+      id: uv
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       with:
         version: ${{ inputs.uv-version }}
@@ -91,12 +94,12 @@ runs:
           uv.lock
           pyproject.toml
           .python-version
-    - id: python
+    - name: Install the selected Python runtime
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       run: |
         uv python install
-    - id: install
+    - name: Synchronize locked dependencies
       shell: bash
       if: inputs.install-dependencies == 'true'
       working-directory: ${{ steps.directory.outputs.absolute-path }}

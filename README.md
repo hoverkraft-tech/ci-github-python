@@ -24,9 +24,10 @@
 
 ## Overview
 
-Run lint, tests, vulnerability checks and package validation for a Python project managed with `uv`.
-Use the [continuous integration workflow](.github/workflows/continuous-integration.md#quick-start)
-for the full pipeline or compose individual actions in your own jobs.
+This repository provides opinionated GitHub Actions and a reusable workflow for
+continuous integration in Python projects managed with `uv`. It supports
+dependency audits, testing across Python versions and validation of wheels
+and source distributions.
 
 ## Prerequisites
 
@@ -70,7 +71,9 @@ if GitHub already scans your repository.
 
 <!-- workflows:end -->
 
-See [report artifacts](.github/workflows/continuous-integration.md#report-artifacts) to publish one report for all tested versions.
+See the [quick start](.github/workflows/continuous-integration.md#quick-start)
+for a complete CI example and [report artifacts](.github/workflows/continuous-integration.md#report-artifacts)
+for publishing one report across all tested versions.
 
 See the [documentation index](docs/README.md) for additional guides or the
 [development guide](docs/development/README.md) for local checks.

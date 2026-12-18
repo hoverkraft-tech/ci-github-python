@@ -80,7 +80,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/setup-python@4b801b911424c68370a3e713bc5404151ab4d772 # main
+- uses: hoverkraft-tech/ci-github-python/actions/setup-python@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
   with:
     # uv project directory inside the checkout.
     # Default: `.`
@@ -90,8 +90,8 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
     python-version: ""
 
     # Pinned uv release.
-    # Default: `0.13.9`
-    uv-version: 0.13.9
+    # Default: `0.13.14`
+    uv-version: 0.13.14
 
     # Synchronize locked dependencies and the project. Disable for tooling-only jobs.
     # Default: `true`
@@ -108,7 +108,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 | -------------------------- | ------------------------------------------------------------------------------------- | ------------ | ----------- |
 | **`working-directory`**    | uv project directory inside the checkout.                                             | **false**    | `.`         |
 | **`python-version`**       | Explicit Python version. Empty uses the project's .python-version or requires-python. | **false**    | -           |
-| **`uv-version`**           | Pinned uv release.                                                                    | **false**    | `0.13.9`    |
+| **`uv-version`**           | Pinned uv release.                                                                    | **false**    | `0.13.14`   |
 | **`install-dependencies`** | Synchronize locked dependencies and the project. Disable for tooling-only jobs.       | **false**    | `true`      |
 
 <!-- inputs:end -->

@@ -3,7 +3,7 @@
 # Continuous Integration - GitHub - Python
 
 <div align="center">
-  <img src=".github/logo.svg" width="60px" align="center" alt="hoverkraft-tech/ci-github-python" />
+  <img src=".github/logo.svg" width="60px" align="center" alt="Logo for Continuous Integration - GitHub - Python" />
 </div>
 
 ---

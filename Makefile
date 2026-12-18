@@ -29,8 +29,12 @@ lint: ## Run the shared Docker linter
 lint-fix: ## Apply supported formatting fixes
 	$(call run_linter,-e FIX_YAML_PRETTIER=true -e FIX_MARKDOWN=true -e FIX_MARKDOWN_PRETTIER=true -e FIX_BIOME_FORMAT=true -e FIX_BIOME_LINT=true)
 
-docs: ## Generate action and workflow references with CI Dokumentor
-	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.6.0 generate --repository github --cicd github-actions --source 'actions/**/action.yml' '.github/workflows/[!_]*.yml'
+docs: ## Generate the README catalog and component guides
+	docker run --rm --user $(shell id -u):$(shell id -g) \
+		-v "$(CURDIR):/workspace" -w /workspace -e GITHUB_TOKEN \
+		ghcr.io/hoverkraft-tech/ci-dokumentor/cli:0.7.0 \
+		generate --repository github --cicd github-actions \
+		--source README.md "actions/**/action.{yml,yaml}" ".github/workflows/!(__*).{yml,yaml}"
 
 ci: ## Run checks without rewriting source
 	$(MAKE) setup

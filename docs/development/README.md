@@ -70,15 +70,14 @@ Ruff and strict mypy with the [fixture configuration](../../tests/python-project
 ## Documentation
 
 Edit action metadata or workflow header comments, then run `make docs`.
-The same CI Dokumentor release as the shared `release-actions.yml` workflow
-updates the existing reference sections directly. Never edit generated action
-readmes or workflow reference files by hand.
-Usage belongs directly in generated action and workflow readmes. Put source
-guidance in action descriptions and workflow header comments so `make docs`
-preserves it. Contributor procedures belong here.
+CI Dokumentor refreshes the marked sections of `README.md` and the action and
+public workflow guides. It reads the Overview from the repository's About
+description. Set `GITHUB_TOKEN` when authentication is required or anonymous
+API limits are reached.
 
-Documentation generation reads GitHub metadata for repository logos and licensing.
-Set `GITHUB_TOKEN` when authentication is required or anonymous API limits are reached.
+Keep manual content outside the markers in `README.md`. Never edit generated guides
+by hand. Put usage instructions in action descriptions and workflow header
+comments so `make docs` preserves them. Contributor procedures belong here.
 
 ## Maintenance and releases
 

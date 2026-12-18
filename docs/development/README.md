@@ -46,6 +46,7 @@ Action contract tests live beside each action as `action.test.cjs`, including
 They execute the actual Bash and JavaScript from adjacent action metadata to
 check quoting, failure propagation, setup preconditions and artifact selection.
 `make test` discovers these files and the workflow configuration tests.
+Use `npm run test:watch` from the repository root to rerun them as you edit.
 
 In CI, each action's `action.test.cjs` runs in its dedicated
 `__test-action-*.yml` workflow, alongside checks for standalone setup, default

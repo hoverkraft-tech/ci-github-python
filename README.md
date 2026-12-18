@@ -22,12 +22,13 @@
 
 <!-- badges:end -->
 
+<!-- overview:start -->
+
 ## Overview
 
-This repository provides opinionated GitHub Actions and a reusable workflow for
-continuous integration in Python projects managed with `uv`. It supports
-dependency audits, testing across Python versions and validation of wheels
-and source distributions.
+Opinionated GitHub Actions and reusable workflows for Python continuous integration.
+
+<!-- overview:end -->
 
 ## Prerequisites
 

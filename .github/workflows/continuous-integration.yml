@@ -77,7 +77,7 @@
 # on other versions. Custom commands receive CI_TEST_COVERAGE and CI_REPORTS_DIR.
 # Outputs are validated by the test action, including after command failure.
 #
-# Call ci-github-common's ci-reports.yml once after all producer jobs with
+# Call ci-github-common's publish-ci-reports.yml once after all producer jobs with
 # job-results: toJSON(needs). No report plans or artifact IDs need forwarding.
 # Producer calls need actions: read and contents: read. The reporting caller grants
 # actions: read, contents: read, pull-requests: write, code-quality: write,

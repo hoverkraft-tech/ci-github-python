@@ -44,7 +44,7 @@ Producer jobs require actions: read and contents: read.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/test@aac96a4977a2025432625385dd73aeeebb7af64a # feat/native-github-coverage
+- uses: hoverkraft-tech/ci-github-python/actions/test@125528263bb2123d4052de5446d291fdefc496bc # feat/native-github-coverage
   with:
     # uv project directory.
     # Default: `.`

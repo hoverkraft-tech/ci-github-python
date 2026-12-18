@@ -19,5 +19,3 @@ jobs:
 "on":
   merge_group: null
   pull_request:
-    branches:
-      - main

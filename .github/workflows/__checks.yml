@@ -18,12 +18,6 @@ jobs:
       security-events: write
     with:
       python-linter-toolchain: black
-      linter-env: |
-        LOG_LEVEL=INFO
-        PYTHON_BLACK_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_RUFF_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_ISORT_CONFIG_FILE=../../tests/python-project/pyproject.toml
-        PYTHON_MYPY_CONFIG_FILE=../../tests/python-project/pyproject.toml
 
   continuous-integration:
     uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@3dd979fbf23d337919b7ff1d97148ecb54d94cae # 5.0.0
@@ -34,17 +28,8 @@ jobs:
       security-events: write
     with:
       code-ql: javascript-typescript
-      dependency-review: false
+      dependency-review: false # GitHub requires the repository dependency graph.
       test: '{"coverage":false}'
-
-  # GitHub dependency review requires the repository dependency graph.
-  audit-dependencies:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: hoverkraft-tech/ci-github-common/actions/checkout@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
-      - run: make deps-audit
 
   test-workflow-continuous-integration:
     uses: $/.github/workflows/__test-workflow-continuous-integration.yml

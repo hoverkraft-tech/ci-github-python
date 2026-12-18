@@ -32,7 +32,6 @@ jobs:
           RENOVATE_REQUIRE_CONFIG: required
           RENOVATE_USERNAME: ${{ steps.generate-token.outputs.app-slug }}[bot]
           RENOVATE_PLATFORM_COMMIT: enabled
-    if: vars.CI_BOT_APP_CLIENT_ID != ''
 "on":
   workflow_dispatch: null
   schedule:

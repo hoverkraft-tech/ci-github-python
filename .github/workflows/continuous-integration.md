@@ -127,7 +127,7 @@ including after command failure. Missing or malformed required reports fail the 
 Report producers use `actions: read` and `contents: read`.
 
 The caller publishes those artifacts once with `publish-ci-reports.yml`.
-See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/5.0.0/.github/workflows/publish-ci-reports.md#consumer-workflow).
+See the [common reporting guide](https://github.com/hoverkraft-tech/ci-github-common/blob/7.0.1/.github/workflows/publish-ci-reports.md#consumer-workflow).
 
 ### Permissions
 
@@ -153,7 +153,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9028149a1221d0723940072ff3fc073bae5bed86 # feat/native-github-coverage
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
     permissions:
       actions: read
       contents: read

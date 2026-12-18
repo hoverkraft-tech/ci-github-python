@@ -52,9 +52,9 @@ Use `npm run test:watch` from the repository root to rerun them as you edit.
 `__checks.yml` runs the root package once through
 [Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.0/.github/workflows/continuous-integration.md).
 The same `npm test` command discovers all four suites locally and in CI.
-Node.js CI scans JavaScript with CodeQL. Until the repository dependency graph
-is enabled, CI runs `make deps-audit` to check the npm lockfile. The language
-fixture has its own dependency audit.
+Node.js CI scans JavaScript with CodeQL. Local `make ci` includes
+`make deps-audit` for the npm lockfile. The language fixture has its own
+dependency audit in CI.
 
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 `__test-workflow-continuous-integration.yml` tests the public workflow with real
@@ -63,6 +63,9 @@ once and checks completion.
 These GitHub runner/artifact boundaries cannot be covered by local unit tests.
 The fixture is deliberately small; it validates action wiring rather than the
 language's arithmetic implementation.
+
+Super-Linter uses Black for formatting. The dedicated lint action runs Black,
+Ruff and strict mypy with the [fixture configuration](../../tests/python-project/pyproject.toml).
 
 ## Documentation
 
@@ -87,14 +90,10 @@ embedded tool versions and the Node version file. Release changes use Convention
 Commits and the shared `ci-github-publish` preparation, planning, creation and
 documentation workflows. Internal workflow filenames retain the `__` prefix.
 
-The scheduled release runs the same checks as main CI once a week, even
-when the release bot is disabled. Main CI runs on pushes to main, tags and
-manual dispatches.
-
-Set `CI_BOT_APP_CLIENT_ID` and `CI_BOT_APP_PRIVATE_KEY` for the internal release
-and Renovate automation. Enable the CI bot only after repository settings and
-branch protection are configured. Release and generated-documentation writes
-are gated on the client ID. Public CI needs none of these credentials.
+Main CI runs on pushes to main, tags and manual dispatches. The weekly release
+runs the same checks before planning a release. The release and Renovate jobs
+require the organization's variable `CI_BOT_APP_CLIENT_ID` and secret
+`CI_BOT_APP_PRIVATE_KEY`. Public workflows need neither credential.
 
 The release automation versions this Actions repository. It does not publish
 consumer libraries or application binaries. Configure consumer publishing in
@@ -114,9 +113,6 @@ the references. Action metadata marks only repeated setup and reporting
 paragraphs; unique overview text and examples remain checked. The generator
 preserves these markers, and all Markdown sections still receive formatting and
 Markdown validation.
-
-Super-Linter reads the fixture's `pyproject.toml` for Black, Ruff, isort and mypy.
-It uses the same first-party import classification as project-local checks.
 
 ## Reporting boundary
 

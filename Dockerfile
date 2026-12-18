@@ -5,9 +5,4 @@ ARG UID=1000
 ARG GID=1000
 USER ${UID}:${GID}
 
-ENV LOG_LEVEL=INFO \
-    VALIDATE_PYTHON_TOOLCHAIN=black \
-    PYTHON_BLACK_CONFIG_FILE=../../tests/python-project/pyproject.toml \
-    PYTHON_RUFF_CONFIG_FILE=../../tests/python-project/pyproject.toml \
-    PYTHON_ISORT_CONFIG_FILE=../../tests/python-project/pyproject.toml \
-    PYTHON_MYPY_CONFIG_FILE=../../tests/python-project/pyproject.toml
+ENV VALIDATE_PYTHON_TOOLCHAIN=black

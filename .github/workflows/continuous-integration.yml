@@ -64,7 +64,7 @@
 # Ruff reports SARIF, Black checks formatting, and mypy uses the project's
 # configuration. All three lint checks execute even after a failure.
 # Configure coverage sources under `[tool.coverage.run]` to avoid measuring
-# unrelated code. The [fixture](../../tests/python-project/pyproject.toml)
+# unrelated code. The [fixture](https://github.com/hoverkraft-tech/ci-github-python/blob/main/tests/python-project/pyproject.toml)
 # shows a typed `src/` package and project-owned tool configuration.
 #
 # The audit action exports the locked production environment with hashes,

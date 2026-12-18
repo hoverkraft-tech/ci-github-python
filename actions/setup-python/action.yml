@@ -11,7 +11,7 @@ description: |
   rewritten. It installs uv's default dependency groups; optional extras require
   caller configuration. Configure `[tool.uv].default-groups` for additional groups.
   Declare Ruff, Black, mypy, pytest and pytest-cov in these groups to use the default
-  lint and test actions. The [fixture](../../tests/python-project/pyproject.toml)
+  lint and test actions. The [fixture](https://github.com/hoverkraft-tech/ci-github-python/blob/main/tests/python-project/pyproject.toml)
   shows a typed `src/` package with project-owned tool configuration.
 
   Set `install-dependencies: "false"` for runtime-only jobs or caller-managed

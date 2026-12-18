@@ -6,8 +6,8 @@ description: |
   All checks execute even when another fails. Ruff writes SARIF into a fresh
   report directory. Custom commands receive CI_REPORTS_DIR.
 
-  Native diagnostics are registered before execution and validated after failures
-  as well as success. The common ci-reports workflow publishes the final feedback.
+  Native diagnostics are validated and retained after failures
+  as well as success. The common publish-ci-reports workflow publishes the final feedback.
   Producer jobs require actions: read and contents: read.
 author: hoverkraft
 branding:
@@ -18,7 +18,8 @@ inputs:
     description: uv project directory.
     default: .
   command:
-    description: Trusted Bash replacement for Ruff, Black and mypy. Write the declared reports under CI_REPORTS_DIR.
+    description: Trusted Bash replacement for Ruff, Black and mypy. Write the
+      declared reports under CI_REPORTS_DIR.
     default: ""
   lint-results:
     description: Required lint report paths relative to CI_REPORTS_DIR, one per line.
@@ -51,10 +52,15 @@ runs:
           const runtime = await exec.getExecOutput('uv', ['run', '--locked', 'python', '-c', 'import platform; print(platform.python_version())'], {cwd: process.env.WORKING_DIRECTORY, silent: true});
           core.setOutput('definition', {name: 'Python lint', project: process.env.DIRECTORY, variant: {runtime: runtime.stdout.trim()}, reports});
     - id: prepare
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       with:
-        operation: prepare
-        definition: ${{ steps.definition.outputs.definition }}
+        script: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          core.setOutput('report-directory', fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ci-reports-')));
+          core.setOutput('definition', process.env.REPORT_DEFINITION);
+      env:
+        REPORT_DEFINITION: ${{ steps.definition.outputs.definition }}
     - id: run
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
@@ -77,10 +83,10 @@ runs:
         uv run --locked mypy . || status=1
         exit "$status"
     - id: reports
-      name: Validate and retain native reports
+      name: Prepare and retain reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/record-ci-reports@2d27a658505a68fba050c44cb6a6d4d08a45e8f2 # PR #683 (unreleased)
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@2654703ceb0e0e04f240e8582f4b810bd1738f8d # PR #683 (unreleased)
       with:
-        operation: finalize
-        recording: ${{ steps.prepare.outputs.recording }}
+        definition: ${{ steps.prepare.outputs.definition }}
+        directory: ${{ steps.prepare.outputs.report-directory }}
         outcome: ${{ steps.run.outcome }}

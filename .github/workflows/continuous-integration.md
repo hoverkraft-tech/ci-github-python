@@ -173,7 +173,7 @@ jobs:
       # Default: `true`
       lint: "true"
 
-      # true for default tests, a trusted Bash command, or a JSON object with command, coverage (`github`, `codecov` or empty). false, null or empty disables tests. Coverage publication runs only on the last version; the command controls collection.
+      # true for defaults, a Bash command, or JSON options (command, coverage, coverage-reports, report-group). false, null or empty disables tests. Only the primary runtime publishes coverage.
       # Default: `true`
       test: "true"
 
@@ -202,18 +202,18 @@ jobs:
 
 ### Workflow Call Inputs
 
-| **Input**               | **Description**                                                                                                                                                                                                                                   | **Required** | **Type**    | **Default**         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- | ------------------- |
-| **`runs-on`**           | JSON array of Linux runner labels for all jobs.                                                                                                                                                                                                   | **false**    | **string**  | `["ubuntu-latest"]` |
-| **`checks`**            | Enable all checks, including distribution checks.                                                                                                                                                                                                 | **false**    | **boolean** | `true`              |
-| **`working-directory`** | One project directory inside the checkout. Use a caller matrix for multiple projects.                                                                                                                                                             | **false**    | **string**  | `.`                 |
-| **`python-versions`**   | JSON array of Python versions. The last entry runs lint, audit and package checks and publishes coverage. Empty runs project detection once. An empty entry uses the project version.                                                             | **false**    | **string**  | -                   |
-| **`lint`**              | true for default checks, a trusted Bash command, or a JSON object with command. false, null or empty disables lint.                                                                                                                               | **false**    | **string**  | `true`              |
-| **`test`**              | true for default tests, a trusted Bash command, or a JSON object with command, coverage (`github`, `codecov` or empty). false, null or empty disables tests. Coverage publication runs only on the last version; the command controls collection. | **false**    | **string**  | `true`              |
-| **`audit`**             | Check production dependencies for known vulnerabilities.                                                                                                                                                                                          | **false**    | **boolean** | `true`              |
-| **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                                                                                       | **false**    | **boolean** | `true`              |
-| **`package`**           | false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.                                                                                | **false**    | **string**  | `false`             |
-| **`uv-version`**        | Pinned uv release.                                                                                                                                                                                                                                | **false**    | **string**  | `0.13.14`           |
+| **Input**               | **Description**                                                                                                                                                                           | **Required** | **Type**    | **Default**         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- | ------------------- |
+| **`runs-on`**           | JSON array of Linux runner labels for all jobs.                                                                                                                                           | **false**    | **string**  | `["ubuntu-latest"]` |
+| **`checks`**            | Enable all checks, including distribution checks.                                                                                                                                         | **false**    | **boolean** | `true`              |
+| **`working-directory`** | One project directory inside the checkout. Use a caller matrix for multiple projects.                                                                                                     | **false**    | **string**  | `.`                 |
+| **`python-versions`**   | JSON array of Python versions. The last entry runs lint, audit and package checks and publishes coverage. Empty runs project detection once. An empty entry uses the project version.     | **false**    | **string**  | -                   |
+| **`lint`**              | true for default checks, a trusted Bash command, or a JSON object with command. false, null or empty disables lint.                                                                       | **false**    | **string**  | `true`              |
+| **`test`**              | true for defaults, a Bash command, or JSON options (command, coverage, coverage-reports, report-group). false, null or empty disables tests. Only the primary runtime publishes coverage. | **false**    | **string**  | `true`              |
+| **`audit`**             | Check production dependencies for known vulnerabilities.                                                                                                                                  | **false**    | **boolean** | `true`              |
+| **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                               | **false**    | **boolean** | `true`              |
+| **`package`**           | false disables distribution tests. true builds and installs wheel and sdist. A JSON object with tests supplies consumer smoke commands. Does not publish packages.                        | **false**    | **string**  | `false`             |
+| **`uv-version`**        | Pinned uv release.                                                                                                                                                                        | **false**    | **string**  | `0.13.9`            |
 
 <!-- inputs:end -->
 

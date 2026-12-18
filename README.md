@@ -42,6 +42,20 @@ pytest-cov in the default development dependency group.
 Python CodeQL scanning runs by default. Check the [CodeQL options](.github/workflows/continuous-integration.md#codeql)
 if GitHub already scans your repository.
 
+<!-- workflows:start -->
+
+## Reusable workflows
+
+| Workflow                                                                     | Description                                              |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Python Continuous Integration](.github/workflows/continuous-integration.md) | Run opinionated checks with project-owned configuration. |
+
+<!-- workflows:end -->
+
+See the [quick start](.github/workflows/continuous-integration.md#quick-start)
+for a complete CI example and [report artifacts](.github/workflows/continuous-integration.md#report-artifacts)
+for publishing one report across all tested versions.
+
 <!-- actions:start -->
 
 ## Actions
@@ -60,20 +74,6 @@ if GitHub already scans your repository.
 | [Test Python distribution](actions/package/test/README.md) | Build and test a wheel and source distribution in clean consumers. |
 
 <!-- actions:end -->
-
-<!-- workflows:start -->
-
-## Reusable workflows
-
-| Workflow                                                                     | Description                                              |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [Python Continuous Integration](.github/workflows/continuous-integration.md) | Run opinionated checks with project-owned configuration. |
-
-<!-- workflows:end -->
-
-See the [quick start](.github/workflows/continuous-integration.md#quick-start)
-for a complete CI example and [report artifacts](.github/workflows/continuous-integration.md#report-artifacts)
-for publishing one report across all tested versions.
 
 See the [documentation index](docs/README.md) for additional guides or the
 [development guide](docs/development/README.md) for local checks.

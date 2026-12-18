@@ -34,6 +34,7 @@ docs: ## Generate action and workflow references with CI Dokumentor
 
 ci: ## Run checks without rewriting source
 	$(MAKE) setup
+	$(MAKE) deps-audit
 	$(MAKE) test
 	$(MAKE) lint-fixture
 	$(MAKE) test-fixture

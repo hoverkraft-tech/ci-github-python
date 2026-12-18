@@ -20,7 +20,6 @@ jobs:
   release:
     name: Create and publish release
     needs: ci
-    if: vars.CI_BOT_APP_CLIENT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read

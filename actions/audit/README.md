@@ -57,7 +57,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/audit@4b801b911424c68370a3e713bc5404151ab4d772 # main
+- uses: hoverkraft-tech/ci-github-python/actions/audit@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
   with:
     # uv project directory.
     # Default: `.`

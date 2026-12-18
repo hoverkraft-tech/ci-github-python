@@ -1,0 +1,32 @@
+name: Internal - Tests for package/publish action
+
+on:
+  workflow_call:
+    inputs:
+      artifact-id:
+        description: Tested release candidate from the CI fixture.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  package-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Act - Preview the retained package without checkout or upload credentials
+        id: preview
+        uses: $/actions/package/publish
+        with:
+          tag: v1.2.3-rc.1
+          artifact-id: ${{ inputs.artifact-id }}
+          dry-run: "true"
+      - name: Assert - Both files were validated for the Python release candidate
+        shell: bash
+        env:
+          VERSION: ${{ steps.preview.outputs.version }}
+        run: test "$VERSION" = 1.2.3rc1

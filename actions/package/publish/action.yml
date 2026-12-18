@@ -1,0 +1,113 @@
+---
+name: Publish Python package
+description: |
+  Publish the tested wheel and source distribution to PyPI or TestPyPI.
+
+  Use this action directly in the [caller workflow](../../../.github/workflows/release.md#publish-to-pypi)
+  after successful Python CI. No checkout, rebuild or API token is needed.
+  Register the caller workflow and its protected environment as a
+  [Trusted Publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+  on the selected registry. PyPI and TestPyPI have separate registrations.
+
+  Grant the job `actions: read` and `contents: read`. Only live uploads need
+  `id-token: write`. A dry run checks both files without authenticating.
+  Live uploads require the [release checks](../verify/README.md) to pass.
+  On retry, uv skips files with identical hashes and rejects conflicting files.
+author: hoverkraft
+branding:
+  icon: upload-cloud
+  color: blue
+inputs:
+  tag:
+    description: Release tag passed to Python CI as the package input.
+    required: true
+  artifact-id:
+    description: The package-artifact-id returned by successful Python CI in this run.
+    required: true
+  registry:
+    description: Target registry, either pypi or testpypi.
+    default: pypi
+  dry-run:
+    description: Validate both files locally without requesting an identity token or uploading.
+    default: "false"
+outputs:
+  version:
+    description: Python version checked for publication.
+    value: ${{ steps.verify.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - name: Verify the release artifact
+      id: verify
+      uses: $/actions/package/verify
+      with:
+        tag: ${{ inputs.tag }}
+        artifact-id: ${{ inputs.artifact-id }}
+        dry-run: ${{ inputs.dry-run }}
+
+    - name: Install uv without project configuration
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        version: 0.13.14
+        enable-cache: "false"
+        ignore-empty-workdir: "true"
+
+    - name: Create an empty staging directory
+      id: stage
+      shell: bash
+      run: echo "path=$(mktemp -d "$RUNNER_TEMP/python-publish.XXXXXXXX")" >> "$GITHUB_OUTPUT"
+
+    - name: Download the tested distributions
+      uses: hoverkraft-tech/ci-github-common/actions/download-artifact@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
+      with:
+        artifact-ids: ${{ inputs.artifact-id }}
+        path: ${{ steps.stage.outputs.path }}
+
+    - name: Validate both distributions before uploading
+      id: publish
+      shell: bash
+      working-directory: ${{ steps.stage.outputs.path }}
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        VERSION: ${{ steps.verify.outputs.version }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      run: |
+        case "$REGISTRY" in
+          pypi) upload=https://upload.pypi.org/legacy/; index=https://pypi.org/simple/ ;;
+          testpypi) upload=https://test.pypi.org/legacy/; index=https://test.pypi.org/simple/ ;;
+          *) echo 'registry must be pypi or testpypi.' >&2; exit 1 ;;
+        esac
+
+        shopt -s nullglob dotglob
+        files=(*)
+        wheels=(*.whl)
+        sources=(*.tar.gz)
+        if (( ${#files[@]} != 2 || ${#wheels[@]} != 1 || ${#sources[@]} != 1 )); then
+          echo 'Expected only the tested wheel and source distribution.' >&2
+          exit 1
+        fi
+        stem=${sources[0]%.tar.gz}
+        if [[ "$stem" != *-"$VERSION" || "${wheels[0]}" != "$stem"-*.whl ]]; then
+          echo "Expected a matching wheel and source distribution for $VERSION." >&2
+          exit 1
+        fi
+
+        unset UV_PUBLISH_{INDEX,TOKEN,USERNAME,PASSWORD,CHECK_URL} UV_WORKING_DIR UV_CONFIG_FILE
+        publish=(uv publish --no-config --publish-url "$upload")
+        # uv skips an invalid filename if another distribution is valid.
+        for file in "${files[@]}"; do
+          [[ -f "$file" && ! -L "$file" ]] || { echo 'Expected regular files.' >&2; exit 1; }
+          "${publish[@]}" --dry-run --trusted-publishing never -- "$file"
+        done
+        if [[ "$DRY_RUN" == false ]]; then
+          "${publish[@]}" --trusted-publishing always --check-url "$index" -- "${files[@]}"
+        fi
+
+    - name: Remove the downloaded distributions
+      if: always() && steps.stage.outputs.path != ''
+      shell: bash
+      env:
+        STAGE: ${{ steps.stage.outputs.path }}
+      run: |
+        [[ "$STAGE" == "$RUNNER_TEMP"/python-publish.* ]]
+        rm -rf -- "$STAGE"

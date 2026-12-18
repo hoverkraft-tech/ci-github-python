@@ -56,3 +56,21 @@ jobs:
           test -s ci_python_fixture-1.2.3rc1-py3-none-any.whl
           test -s ci_python_fixture-1.2.3rc1.tar.gz
           test "$(find . -type f | wc -l)" -eq 2
+
+  test-action-package-verify:
+    name: Test action "package/verify"
+    needs: fixture
+    uses: $/.github/workflows/__test-action-package-verify.yml
+    permissions: &artifact-permissions
+      actions: read
+      contents: read
+    with:
+      artifact-id: ${{ needs.fixture.outputs.package-artifact-id }}
+
+  test-action-package-publish:
+    name: Test action "package/publish"
+    needs: fixture
+    uses: $/.github/workflows/__test-action-package-publish.yml
+    permissions: *artifact-permissions
+    with:
+      artifact-id: ${{ needs.fixture.outputs.package-artifact-id }}

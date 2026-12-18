@@ -29,6 +29,7 @@ jobs:
       matrix:
         directory:
           - actions/lint
+          - actions/package
           - actions/setup-python
           - actions/test
           - tests/workflows

@@ -57,9 +57,35 @@
 # an existing tag, dispatch on that tag. Publication never moves a tag.
 # Use a protected GitHub environment to require approval before publication.
 #
-# For [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/troubleshooting/),
-# download the same artifact by ID in a separate job in the caller workflow.
-# Only that job needs `id-token: write`.
+# ### Publish to PyPI
+#
+# To make the package installable with pip, add this job to the example above.
+# Register a [Trusted Publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+# for the owner, repository, caller workflow filename and protected `pypi`
+# environment. PyPI requires the job in the caller workflow. Only this job
+# needs `id-token: write`. It runs without a checkout or package credentials.
+#
+# ```yaml
+# jobs:
+#   pypi:
+#     needs: [prepare, validate]
+#     runs-on: ubuntu-latest
+#     environment: pypi
+#     permissions:
+#       actions: read
+#       contents: read
+#       id-token: write
+#     steps:
+#       - uses: hoverkraft-tech/ci-github-python/actions/package/publish@<commit-sha>
+#         with:
+#           tag: ${{ needs.prepare.outputs.tag }}
+#           artifact-id: ${{ needs.validate.outputs.package-artifact-id }}
+# ```
+#
+# Set `needs: [prepare, validate, pypi]` on the GitHub `publish` job so the
+# planner can retry a failed PyPI upload before the GitHub release is public.
+# To preview without uploading, set `dry-run: "true"` on the action, remove
+# `id-token: write` and omit the GitHub publication job.
 ---
 name: Publish Python release
 "on":
@@ -105,43 +131,14 @@ jobs:
       actions: read
       contents: read
     outputs:
-      published: ${{ fromJSON(steps.release.outputs.releases)[0].published }}
+      published: ${{ steps.release.outputs.published }}
     steps:
-      - name: Verify release artifact provenance
-        id: verify
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          TAG: ${{ inputs.tag }}
-          ARTIFACT_ID: ${{ inputs.artifact-id }}
-        with:
-          # Retry delayed artifact metadata visibility; authentication failures stay fatal.
-          retries: 4
-          retry-exempt-status-codes: 400,401,403,422
-          script: |
-            const tag = process.env.TAG;
-            const id = Number(process.env.ARTIFACT_ID);
-            if (!/^v?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?$/.test(tag)) {
-              throw new Error('Use a Python release tag such as v1.2.3 or v1.2.3-rc.1.');
-            }
-            if (!/^[1-9]\d*$/.test(process.env.ARTIFACT_ID) || !Number.isSafeInteger(id)) {
-              throw new Error('artifact-id must be one positive integer.');
-            }
-            const manualTag = context.eventName === 'workflow_dispatch' && context.ref === 'refs/tags/' + tag;
-            const onDefault = context.ref === 'refs/heads/' + context.payload.repository.default_branch;
-            if (!manualTag && !(onDefault && ['workflow_dispatch', 'schedule'].includes(context.eventName))) {
-              throw new Error('This event or ref cannot publish the requested release.');
-            }
-            const { data: artifact } = await github.rest.actions.getArtifact({...context.repo, artifact_id: id});
-            if (artifact.expired || artifact.workflow_run?.id !== context.runId || artifact.workflow_run?.head_sha !== context.sha ||
-                !artifact.name.startsWith(`python-release-${tag}-${context.runId}-`)) {
-              throw new Error('Expected an available release artifact for this run, commit and tag.');
-            }
-      - name: Confirm the tag still points to this commit and check publication status
+      - name: Verify the tested package and release status
         id: release
-        uses: hoverkraft-tech/ci-github-publish/actions/release/verify@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+        uses: $/actions/package/verify
         with:
-          tags: ${{ format('["{0}"]', inputs.tag) }}
-          require-tags: ${{ startsWith(github.ref, 'refs/tags/') }}
+          tag: ${{ inputs.tag }}
+          artifact-id: ${{ inputs.artifact-id }}
 
   publish:
     needs: verify

@@ -9,10 +9,12 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/^actions/package/publish/action\\.yml$/",
         "/^actions/setup-python/action\\.yml$/",
         "/^\\.github/workflows/continuous-integration\\.yml$/"
       ],
       "matchStrings": [
+        "setup-uv@[^\\n]+\\s+with:\\s+version: (?<currentValue>[0-9.]+)",
         "uv-version:[\\s\\S]*?default: (?<currentValue>[0-9.]+)"
       ],
       "datasourceTemplate": "github-releases",

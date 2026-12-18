@@ -1,10 +1,10 @@
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { describe, it } = require("node:test");
-const { runScript } = require("../github-script.cjs");
-const { loadWorkflow } = require("./load-workflow.cjs");
+const { loadActionStep } = require("../../../tests/action-test-helpers.cjs");
+const { runScript } = require("../../../tests/github-script.cjs");
 
-const { steps } = loadWorkflow("release").jobs.verify;
-const verify = steps.find((step) => step.id === "verify");
+const verify = loadActionStep(path.join(__dirname, "action.yml"), "verify");
 const context = {
   repo: { owner: "example", repo: "app" },
   runId: 42,
@@ -23,11 +23,59 @@ function check({ data = artifact, env, ...event }) {
   return runScript(verify, {
     github: { rest: { actions: { getArtifact: async () => ({ data }) } } },
     context: { ...context, ...event },
-    env: { TAG: "v1.2.3", ARTIFACT_ID: "123", ...env },
+    env: { TAG: "v1.2.3", ARTIFACT_ID: "123", DRY_RUN: "false", ...env },
   });
 }
 
-describe("release.yml", () => {
+describe("Verify Python release", () => {
+  it("uses the PR head for previews and refuses live publication", async () => {
+    // Arrange
+    const pr = {
+      eventName: "pull_request",
+      sha: "merge",
+      payload: {
+        ...context.payload,
+        pull_request: { head: { sha: context.sha } },
+      },
+    };
+
+    // Act
+    const preview = await check({ ...pr, env: { DRY_RUN: "true" } });
+    const live = check(pr);
+
+    // Assert
+    assert.equal(preview.version, "1.2.3");
+    await assert.rejects(live, /cannot publish/);
+  });
+
+  it("rejects ambiguous publication modes", async () => {
+    // Arrange
+    const env = { DRY_RUN: "yes" };
+
+    // Act
+    const invalid = check({ env });
+
+    // Assert
+    await assert.rejects(invalid, /dry-run/);
+  });
+
+  for (const [tag, version] of [
+    ["1.2.3-alpha.1", "1.2.3a1"],
+    ["v1.2.3-beta.2", "1.2.3b2"],
+    ["v1.2.3-rc.1", "1.2.3rc1"],
+  ]) {
+    it(`maps ${tag} to the built Python version`, async () => {
+      // Arrange
+      const data = { ...artifact, name: `python-release-${tag}-42-1-fixture` };
+
+      // Act
+      const result = await check({ data, env: { TAG: tag } });
+
+      // Assert
+      assert.equal(result.version, version);
+    });
+  }
+
   it("accepts a matching artifact from a previous attempt of this run", async () => {
     // Arrange
     const env = { GITHUB_RUN_ATTEMPT: "2" };

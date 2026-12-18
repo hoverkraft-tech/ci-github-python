@@ -39,16 +39,16 @@ tool versions when rebuilding. Rebuild after changing the configuration or lockf
 
 ## Coverage
 
-The [workflow suites](../../tests/workflows) execute the inline scripts for CI,
-release preparation and publication. They check matrix selection, invalid inputs,
-tag retries and artifact ownership without creating releases.
+The [workflow suites](../../tests/workflows) execute the inline scripts for CI
+and release preparation. The [package suites](../../actions/package) check
+artifact ownership, tag retries and upload arguments with a local uv stub.
 Action contract tests live beside each action as `action.test.cjs`, including
 [setup](../../actions/setup-python/action.test.cjs),
 [lint](../../actions/lint/action.test.cjs) and [test](../../actions/test/action.test.cjs).
 They execute the actual Bash and JavaScript from adjacent action metadata to
 check quoting, failure propagation, setup preconditions and artifact selection.
 
-Each suite directory owns its npm manifest and lockfile. Run `make test` for
+Each test package owns its npm manifest and lockfile. Run `make test` for
 all packages or `npm --prefix actions/lint run test:watch` for one action.
 Use `npm --prefix tests/workflows test` for the reusable workflows.
 
@@ -60,8 +60,10 @@ them from their manifests and `make deps-audit` checks each lockfile.
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 `__test-workflow-continuous-integration.yml` tests the public workflow with real
 fixture versions and with checks disabled. It downloads the tested wheel and
-source distribution by artifact ID. `__shared-ci.yml` publishes reports once
-and checks completion.
+source distribution by artifact ID. The verification and publication suites use
+this same artifact to reject a mismatched tag and run a real `uv publish --dry-run`
+with read-only permissions. `__shared-ci.yml` publishes reports once and checks
+completion.
 These GitHub runner/artifact boundaries cannot be covered by local unit tests.
 The fixture is deliberately small; it validates action wiring rather than the
 language's arithmetic implementation.
@@ -98,8 +100,9 @@ require the organization's variable `CI_BOT_APP_CLIENT_ID` and secret
 
 `__release.yml` versions this Actions repository. Consumer repositories call
 [the public release workflows](../../.github/workflows/release.md#example)
-to publish tested distributions to GitHub. Registry publishing stays in the
-consumer repository.
+to publish tested distributions to GitHub. Consumers can add
+[PyPI publishing](../../actions/package/publish/README.md) directly in their
+own workflow. The repository test workflows have no registry credentials.
 
 ## Branding
 

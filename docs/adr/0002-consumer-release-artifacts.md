@@ -30,4 +30,8 @@ an existing tag rebuilds from that commit.
 
 Registry credentials stay with the consumer. As of the decision date,
 [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/troubleshooting/)
-requires a job in the caller workflow. That job can download the same artifact.
+requires a job in the caller workflow. The optional
+[publication action](../../actions/package/publish/README.md) runs there with
+`id-token: write`. It reuses the release checks and tested artifact before
+the GitHub release is created. This order keeps a failed registry upload
+retryable without marking the GitHub release as complete.

@@ -58,7 +58,8 @@ See the [quick start](.github/workflows/continuous-integration.md#quick-start)
 for a complete CI example and [report artifacts](.github/workflows/continuous-integration.md#report-artifacts)
 for publishing one report across all tested versions.
 The [release example](.github/workflows/release.md#example) shows how to publish
-the tested wheel and source distribution to a GitHub release.
+the tested wheel and source distribution to a GitHub release and, optionally,
+[to PyPI](.github/workflows/release.md#publish-to-pypi).
 
 <!-- actions:start -->
 
@@ -73,9 +74,11 @@ the tested wheel and source distribution to a GitHub release.
 
 ### Package
 
-| Action                                                     | Description                                                    |
-| ---------------------------------------------------------- | -------------------------------------------------------------- |
-| [Test Python distribution](actions/package/test/README.md) | Build, test and retain a Python wheel and source distribution. |
+| Action                                                      | Description                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Publish Python package](actions/package/publish/README.md) | Publish the tested wheel and source distribution to PyPI or TestPyPI.    |
+| [Test Python distribution](actions/package/test/README.md)  | Build, test and retain a Python wheel and source distribution.           |
+| [Verify Python release](actions/package/verify/README.md)   | Check a tested package against its release tag, workflow run and commit. |
 
 <!-- actions:end -->
 

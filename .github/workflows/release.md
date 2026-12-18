@@ -89,9 +89,35 @@ Rerun a failed publication while the artifact is available. To rebuild for
 an existing tag, dispatch on that tag. Publication never moves a tag.
 Use a protected GitHub environment to require approval before publication.
 
-For [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/troubleshooting/),
-download the same artifact by ID in a separate job in the caller workflow.
-Only that job needs `id-token: write`.
+### Publish to PyPI
+
+To make the package installable with pip, add this job to the example above.
+Register a [Trusted Publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+for the owner, repository, caller workflow filename and protected `pypi`
+environment. PyPI requires the job in the caller workflow. Only this job
+needs `id-token: write`. It runs without a checkout or package credentials.
+
+```yaml
+jobs:
+  pypi:
+    needs: [prepare, validate]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: hoverkraft-tech/ci-github-python/actions/package/publish@<commit-sha>
+        with:
+          tag: ${{ needs.prepare.outputs.tag }}
+          artifact-id: ${{ needs.validate.outputs.package-artifact-id }}
+```
+
+Set `needs: [prepare, validate, pypi]` on the GitHub `publish` job so the
+planner can retry a failed PyPI upload before the GitHub release is public.
+To preview without uploading, set `dry-run: "true"` on the action, remove
+`id-token: write` and omit the GitHub publication job.
 
 ### Permissions
 

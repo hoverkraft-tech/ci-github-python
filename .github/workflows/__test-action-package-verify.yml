@@ -1,0 +1,33 @@
+name: Internal - Tests for package/verify action
+
+on:
+  workflow_call:
+    inputs:
+      artifact-id:
+        description: Tested release candidate from the CI fixture.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  package-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Act - Check the release candidate against the final release tag
+        id: mismatch
+        continue-on-error: true
+        uses: $/actions/package/verify
+        with:
+          tag: v1.2.3
+          artifact-id: ${{ inputs.artifact-id }}
+          dry-run: "true"
+      - name: Assert - Another tag cannot reuse the release candidate
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.mismatch.outcome }}
+        run: test "$OUTCOME" = failure

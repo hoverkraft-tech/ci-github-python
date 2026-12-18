@@ -1,0 +1,81 @@
+---
+name: Verify Python release
+description: |
+  Check a tested package against its release tag, workflow run and commit.
+
+  Both the [GitHub release workflow](../../../.github/workflows/release.md)
+  and [PyPI publishing](../publish/README.md) run this check. Use it separately
+  for a custom release job with `actions: read` and `contents: read`.
+  Require successful CI with `needs`. Artifact ownership alone cannot prove
+  that every check passed.
+
+  Publication requires a schedule or manual dispatch on the default branch,
+  or a manual dispatch on the matching tag. A dry run also accepts pull requests
+  and skips the GitHub tag and publication lookup.
+author: hoverkraft
+branding:
+  icon: shield
+  color: blue
+inputs:
+  tag:
+    description: Prepared release tag, such as v1.2.3-rc.1.
+    required: true
+  artifact-id:
+    description: ID of the tagged package from this workflow run.
+    required: true
+  dry-run:
+    description: Check artifact provenance only. Never use this mode to authorize publication.
+    default: "false"
+outputs:
+  version:
+    description: Python version corresponding to the tag, such as 1.2.3rc1.
+    value: ${{ steps.verify.outputs.version }}
+  published:
+    description: Whether the GitHub release is published. Empty for a dry run.
+    value: ${{ steps.release.outputs.releases && fromJSON(steps.release.outputs.releases)[0].published }}
+runs:
+  using: composite
+  steps:
+    - name: Verify release artifact provenance
+      id: verify
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        DRY_RUN: ${{ inputs.dry-run }}
+        TAG: ${{ inputs.tag }}
+        ARTIFACT_ID: ${{ inputs.artifact-id }}
+      with:
+        # Retry delayed artifact metadata visibility; authentication failures stay fatal.
+        retries: 4
+        retry-exempt-status-codes: 400,401,403,422
+        script: |
+          const tag = process.env.TAG;
+          const id = Number(process.env.ARTIFACT_ID);
+          if (!/^v?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?$/.test(tag)) {
+            throw new Error('Use a Python release tag such as v1.2.3 or v1.2.3-rc.1.');
+          }
+          if (!/^[1-9]\d*$/.test(process.env.ARTIFACT_ID) || !Number.isSafeInteger(id)) {
+            throw new Error('artifact-id must be one positive integer.');
+          }
+          const preview = process.env.DRY_RUN === 'true';
+          if (!preview && process.env.DRY_RUN !== 'false') throw new Error('dry-run must be true or false.');
+          const manualTag = context.eventName === 'workflow_dispatch' && context.ref === 'refs/tags/' + tag;
+          const onDefault = context.ref === 'refs/heads/' + context.payload.repository.default_branch;
+          if (!preview && !manualTag && !(onDefault && ['workflow_dispatch', 'schedule'].includes(context.eventName))) {
+            throw new Error('This event or ref cannot publish the requested release.');
+          }
+          const { data: artifact } = await github.rest.actions.getArtifact({...context.repo, artifact_id: id});
+          const sha = context.eventName === 'pull_request' ? context.payload.pull_request.head.sha : context.sha;
+          if (artifact.expired || artifact.workflow_run?.id !== context.runId || artifact.workflow_run?.head_sha !== sha ||
+              !artifact.name.startsWith(`python-release-${tag}-${context.runId}-`)) {
+            throw new Error('Expected an available release artifact for this run, commit and tag.');
+          }
+          const version = tag.replace(/^v/, '').replace('-alpha.', 'a').replace('-beta.', 'b').replace('-rc.', 'rc');
+          core.setOutput('version', version);
+
+    - name: Confirm the tag still points to this commit and check publication status
+      id: release
+      if: inputs.dry-run == 'false'
+      uses: hoverkraft-tech/ci-github-publish/actions/release/verify@9bdc7cb1abaa42bed6ecd66f48a742a22169a06a # 3.1.6
+      with:
+        tags: ${{ format('["{0}"]', inputs.tag) }}
+        require-tags: ${{ startsWith(github.ref, 'refs/tags/') }}

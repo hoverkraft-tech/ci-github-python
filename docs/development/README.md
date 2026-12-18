@@ -125,3 +125,12 @@ in the caller; the reporting workflow owns no skip policy.
 The Node contract suites execute inline workflow scripts; they retain JUnit results
 without requesting an empty JavaScript coverage measurement. The language fixture
 collects application coverage on its primary runtime.
+
+## CI testing strategy
+
+Group action tests with `node:test` using `describe` and `it`. Keep setup,
+execution and assertions distinct in each case.
+
+Use `Arrange -`, `Act -` and `Assert -` step names in the dedicated action
+workflows. Verify observable outputs and expected failures. Run necessary
+`Cleanup -` steps even when assertions fail.

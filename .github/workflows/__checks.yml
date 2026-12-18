@@ -9,7 +9,7 @@ permissions: {}
 jobs:
   lint:
     name: linter
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
     permissions:
       actions: read
       contents: read
@@ -20,7 +20,7 @@ jobs:
       python-linter-toolchain: black
 
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@3dd979fbf23d337919b7ff1d97148ecb54d94cae # 5.0.0
+    uses: hoverkraft-tech/ci-github-nodejs/.github/workflows/continuous-integration.yml@8f4aec59f27feb40a346096045a35165589ac67f # 5.0.1
     permissions:
       actions: read
       contents: read
@@ -28,7 +28,6 @@ jobs:
       security-events: write
     with:
       code-ql: javascript-typescript
-      dependency-review: false # GitHub requires the repository dependency graph.
       test: '{"coverage":false}'
 
   test-workflow-continuous-integration:

@@ -39,18 +39,21 @@ function runActionStep(actionFile, id, directory, env) {
 }
 
 function assertCustomCommand(actionFile, t) {
+  // Arrange
   const directory = createWorkspace(t);
   const output = path.join(directory, "command output.txt");
+
+  // Act
   const result = runActionStep(actionFile, "run", directory, {
     COMMAND: 'printf "%s" "$VALUE" > "$OUTPUT"\nexit 17',
     OUTPUT: output,
     VALUE: 'quotes " and $(not-executed)',
   });
+  const blank = runActionStep(actionFile, "run", directory, { COMMAND: "   " });
+
+  // Assert
   assert.equal(result.status, 17, result.stderr);
-  assert.notEqual(
-    runActionStep(actionFile, "run", directory, { COMMAND: "   " }).status,
-    0,
-  );
+  assert.notEqual(blank.status, 0);
   assert.equal(fs.readFileSync(output, "utf8"), 'quotes " and $(not-executed)');
 }
 

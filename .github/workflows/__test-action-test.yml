@@ -35,7 +35,8 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: hoverkraft-tech/ci-github-common/actions/download-artifact@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+      - name: Arrange - Download the test report for verification
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
         with:
           artifact-ids: ${{ needs.test.outputs.artifact-id }}
           path: ${{ runner.temp }}/retained-reports

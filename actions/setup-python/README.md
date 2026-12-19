@@ -82,7 +82,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/setup-python@9fe07ffb0ede25d9311ca9e3d8c82d1ce38e7d75 # 0.0.1
+- uses: hoverkraft-tech/ci-github-python/actions/setup-python@fa1a28c036573d98a3c61758b04f5b31402dd720 # 1.0.0
   with:
     # uv project directory inside the checkout.
     # Default: `.`

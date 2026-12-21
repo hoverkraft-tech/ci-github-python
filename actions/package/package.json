@@ -4,7 +4,7 @@
   "description": "Test Python release verification and package publishing",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test '--test-coverage-include=verify/src/**'",
     "test:watch": "node --test --watch"
   },
   "author": "hoverkraft",

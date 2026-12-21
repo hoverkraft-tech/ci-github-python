@@ -45,7 +45,7 @@ artifact ownership, tag retries and upload arguments with a local uv stub.
 Action contract tests live beside each action as `action.test.cjs`, including
 [setup](../../actions/setup-python/action.test.cjs),
 [lint](../../actions/lint/action.test.cjs) and [test](../../actions/test/action.test.cjs).
-They execute the actual Bash and JavaScript from adjacent action metadata to
+They run the action scripts from the adjacent metadata and source files to
 check quoting, failure propagation, setup preconditions and artifact selection.
 
 Each test package owns its npm manifest and lockfile. Run `make test` for
@@ -127,9 +127,10 @@ fail the producer, while valid reports can still be published successfully.
 Unexpected skips fail the gate. Configure explicitly allowed conditional skips
 in the caller; the reporting workflow owns no skip policy.
 
-The Node contract suites execute inline workflow scripts; they retain JUnit results
-without requesting an empty JavaScript coverage measurement. The language fixture
-collects application coverage on its primary runtime.
+All Node.js suites report test results. The package suite also collects coverage
+for [release verification](../../actions/package/verify/src). The composite action loads the
+same module through `github.action_path`. Bash and inline workflow tests report
+results only. The language fixture collects application coverage on its primary runtime.
 
 ## CI testing strategy
 

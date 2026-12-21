@@ -40,6 +40,7 @@ runs:
       id: verify
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        ACTION_PATH: ${{ github.action_path }}
         DRY_RUN: ${{ inputs.dry-run }}
         TAG: ${{ inputs.tag }}
         ARTIFACT_ID: ${{ inputs.artifact-id }}
@@ -48,30 +49,15 @@ runs:
         retries: 4
         retry-exempt-status-codes: 400,401,403,422
         script: |
-          const tag = process.env.TAG;
-          const id = Number(process.env.ARTIFACT_ID);
-          if (!/^v?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?$/.test(tag)) {
-            throw new Error('Use a Python release tag such as v1.2.3 or v1.2.3-rc.1.');
-          }
-          if (!/^[1-9]\d*$/.test(process.env.ARTIFACT_ID) || !Number.isSafeInteger(id)) {
-            throw new Error('artifact-id must be one positive integer.');
-          }
-          const preview = process.env.DRY_RUN === 'true';
-          if (!preview && process.env.DRY_RUN !== 'false') throw new Error('dry-run must be true or false.');
-          const manualTag = context.eventName === 'workflow_dispatch' && context.ref === 'refs/tags/' + tag;
-          const onDefault = context.ref === 'refs/heads/' + context.payload.repository.default_branch;
-          if (!preview && !manualTag && !(onDefault && ['workflow_dispatch', 'schedule'].includes(context.eventName))) {
-            throw new Error('This event or ref cannot publish the requested release.');
-          }
-          const { data: artifact } = await github.rest.actions.getArtifact({...context.repo, artifact_id: id});
-          const sha = context.eventName === 'pull_request' ? context.payload.pull_request.head.sha : context.sha;
-          if (artifact.expired || artifact.workflow_run?.id !== context.runId || artifact.workflow_run?.head_sha !== sha ||
-              !artifact.name.startsWith(`python-release-${tag}-${context.runId}-`)) {
-            throw new Error('Expected an available release artifact for this run, commit and tag.');
-          }
-          const version = tag.replace(/^v/, '').replace('-alpha.', 'a').replace('-beta.', 'b').replace('-rc.', 'rc');
+          const { ReleaseArtifact } = require(`${process.env.ACTION_PATH}/src/ReleaseArtifact.cjs`);
+          const version = await ReleaseArtifact.verify({
+            context,
+            tag: process.env.TAG,
+            artifactId: process.env.ARTIFACT_ID,
+            dryRun: process.env.DRY_RUN,
+            getArtifact: id => github.rest.actions.getArtifact({ ...context.repo, artifact_id: id }),
+          });
           core.setOutput('version', version);
-
     - name: Confirm the tag still points to this commit and check publication status
       id: release
       if: inputs.dry-run == 'false'

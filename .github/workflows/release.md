@@ -146,7 +146,7 @@ on:
 permissions: {}
 jobs:
   release:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/release.yml@fa1a28c036573d98a3c61758b04f5b31402dd720 # 1.0.0
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/release.yml@3af53bf5b74d77ad58b205132f106980bed3a623 # 1.0.1
     permissions:
       actions: read
       contents: write

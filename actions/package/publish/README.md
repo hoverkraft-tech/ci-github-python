@@ -54,7 +54,7 @@ On retry, uv skips files with identical hashes and rejects conflicting files.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/package/publish@fa1a28c036573d98a3c61758b04f5b31402dd720 # 1.0.0
+- uses: hoverkraft-tech/ci-github-python/actions/package/publish@3af53bf5b74d77ad58b205132f106980bed3a623 # 1.0.1
   with:
     # Release tag passed to Python CI as the package input.
     # This input is required.

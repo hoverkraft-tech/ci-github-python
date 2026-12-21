@@ -54,8 +54,9 @@ Use `npm --prefix tests/workflows test` for the reusable workflows.
 
 `__checks.yml` calls [Node.js CI](https://github.com/hoverkraft-tech/ci-github-nodejs/blob/5.0.1/.github/workflows/continuous-integration.md)
 for each test package. The first job handles JavaScript CodeQL and repository-wide
-dependency review. Add new test packages to that matrix. The Makefile discovers
-them from their manifests and `make deps-audit` checks each lockfile.
+dependency review. Add new test packages to that matrix. Set `coverage: true` on
+entries that test JavaScript source files. Make discovers packages from their
+manifests and `make deps-audit` checks each lockfile.
 
 Each `__test-action-*.yml` workflow exercises one action on a GitHub runner.
 `__test-workflow-continuous-integration.yml` tests the public workflow with real

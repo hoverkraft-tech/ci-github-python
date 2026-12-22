@@ -92,8 +92,8 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
     python-version: ""
 
     # Pinned uv release.
-    # Default: `0.13.14`
-    uv-version: 0.13.14
+    # Default: `0.13.15`
+    uv-version: 0.13.15
 
     # Synchronize locked dependencies and the project. Disable for tooling-only jobs.
     # Default: `true`
@@ -110,7 +110,7 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 | -------------------------- | ------------------------------------------------------------------------------------- | ------------ | ----------- |
 | **`working-directory`**    | uv project directory inside the checkout.                                             | **false**    | `.`         |
 | **`python-version`**       | Explicit Python version. Empty uses the project's .python-version or requires-python. | **false**    | -           |
-| **`uv-version`**           | Pinned uv release.                                                                    | **false**    | `0.13.14`   |
+| **`uv-version`**           | Pinned uv release.                                                                    | **false**    | `0.13.15`   |
 | **`install-dependencies`** | Synchronize locked dependencies and the project. Disable for tooling-only jobs.       | **false**    | `true`      |
 
 <!-- inputs:end -->

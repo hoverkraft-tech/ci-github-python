@@ -209,8 +209,8 @@ jobs:
       package: "false"
 
       # Pinned uv release.
-      # Default: `0.13.14`
-      uv-version: 0.13.14
+      # Default: `0.13.15`
+      uv-version: 0.13.15
 ```
 
 <!-- usage:end -->
@@ -233,7 +233,7 @@ jobs:
 | **`code-ql`**           | CodeQL language or JSON options (languages, config-file). An empty string disables CodeQL.                                                                                          | **false**    | **string**  | `python`            |
 | **`dependency-review`** | Review dependency changes on pull requests. Requires GitHub dependency review availability.                                                                                         | **false**    | **boolean** | `true`              |
 | **`package`**           | false disables packaging. true tests the current project version. A prepared tag builds a release. A JSON object accepts tag and tests (Bash smoke commands).                       | **false**    | **string**  | `false`             |
-| **`uv-version`**        | Pinned uv release.                                                                                                                                                                  | **false**    | **string**  | `0.13.14`           |
+| **`uv-version`**        | Pinned uv release.                                                                                                                                                                  | **false**    | **string**  | `0.13.15`           |
 
 <!-- inputs:end -->
 

@@ -10,6 +10,10 @@ description: |
   audit workflow. Vulnerability lookup requires network access and scanner failures
   fail the action. Dependency metadata is not rewritten.
 
+  The lint report identifies affected dependencies, advisories and available
+  fixes. It excludes the exported requirements and raw scanner output.
+  Publish the audit alongside other lint checks with Common's publish-ci-reports workflow.
+
   <!-- jscpd:ignore-start -->
   <!-- Shared setup and reporting guidance for standalone actions. -->
 
@@ -26,12 +30,16 @@ inputs:
   working-directory:
     description: uv project directory.
     default: .
+outputs:
+  report-artifact-id:
+    description: Audit report artifact ID for consolidated CI reporting.
+    value: ${{ steps.reports.outputs.artifact-id }}
 runs:
   using: composite
   steps:
     - name: Resolve the dependency audit directory
       id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - name: Audit the locked production dependencies
@@ -41,7 +49,41 @@ runs:
       env:
         PIP_AUDIT_VERSION: 2.10.1
       run: |
-        requirements=$(mktemp "$RUNNER_TEMP/python-audit.XXXXXX")
-        trap 'rm -f "$requirements"' EXIT
-        uv export --locked --no-default-groups --no-emit-project --format=requirements-txt --output-file="$requirements"
-        uvx --from "pip-audit==$PIP_AUDIT_VERSION" pip-audit --require-hashes --disable-pip --requirement "$requirements"
+        stage=$(mktemp -d "$RUNNER_TEMP/python-audit.XXXXXXXX")
+        echo "stage=$stage" >> "$GITHUB_OUTPUT"
+        mkdir "$stage/reports"
+        uv export --locked --no-default-groups --no-emit-project --format=requirements-txt --output-file="$stage/requirements.txt" > /dev/null
+        status=0
+        uvx --from "pip-audit==$PIP_AUDIT_VERSION" pip-audit --require-hashes --disable-pip \
+          --requirement "$stage/requirements.txt" --format json --output "$stage/audit.json" || status=$?
+        if [[ -s "$stage/audit.json" ]]; then
+          jq '{
+            source: {name: "pip-audit"},
+            diagnostics: [.dependencies[] as $package | $package.vulns[]? | {
+              severity: "ERROR", code: {value: .id}, location: {path: "uv.lock"},
+              message: "\($package.name) \($package.version): \(.id)" +
+                (if .fix_versions | length > 0 then ". Fixed in " + (.fix_versions | join(", ")) else "" end)
+            }]
+          }' "$stage/audit.json" > "$stage/reports/pip-audit.rdjson"
+          jq -r '.diagnostics[].message' "$stage/reports/pip-audit.rdjson"
+        fi
+        exit "$status"
+    - name: Retain pip-audit findings
+      id: reports
+      if: ${{ !cancelled() && steps.audit.outputs.stage != '' }}
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+      with:
+        directory: ${{ steps.audit.outputs.stage }}/reports
+        outcome: ${{ steps.audit.outcome }}
+        definition: |
+          {
+            "name": "pip-audit",
+            "project": ${{ toJSON(steps.directory.outputs.workspace-relative-path || '.') }},
+            "reports": [{"kind": "lint", "optional": ${{ steps.audit.outcome == 'failure' }}}]
+          }
+    - name: Clean audit files
+      if: ${{ always() && steps.audit.outputs.stage != '' }}
+      shell: bash
+      env:
+        STAGE: ${{ steps.audit.outputs.stage }}
+      run: rm -rf -- "$STAGE"

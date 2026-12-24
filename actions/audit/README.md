@@ -40,6 +40,10 @@ supported; direct VCS or editable dependencies may require a project-specific
 audit workflow. Vulnerability lookup requires network access and scanner failures
 fail the action. Dependency metadata is not rewritten.
 
+The lint report identifies affected dependencies, advisories and available
+fixes. It excludes the exported requirements and raw scanner output.
+Publish the audit alongside other lint checks with Common's publish-ci-reports workflow.
+
 <!-- jscpd:ignore-start -->
 <!-- Shared setup and reporting guidance for standalone actions. -->
 
@@ -82,6 +86,13 @@ See the [continuous integration workflow](../../.github/workflows/continuous-int
 <!-- secrets:end -->
 
 <!-- outputs:start -->
+
+## Outputs
+
+| **Output**               | **Description**                                         |
+| ------------------------ | ------------------------------------------------------- |
+| **`report-artifact-id`** | Audit report artifact ID for consolidated CI reporting. |
+
 <!-- outputs:end -->
 
 <!-- jscpd:ignore-end -->

@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Arrange - Check out the repository
@@ -39,12 +40,21 @@ jobs:
             with (Path(os.environ["RUNNER_TEMP"]) / "tested-consumers.txt").open("a") as result:
                 result.write(str(Path.cwd()) + "\n")
             PY
-      - name: Assert - Both distributions used distinct consumers
+            printf '<testsuite tests="1"><testcase name="%s"/></testsuite>' "${CI_REPORTS_DIR##*/}" > "$CI_REPORTS_DIR/junit.xml"
+      - name: Assert - Download the package report
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.snapshot.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/package-report
+      - name: Assert - Both distributions used distinct consumers and retained their results
         shell: bash
         env:
           ARTIFACT_ID: ${{ steps.snapshot.outputs.artifact-id }}
+          REPORT_ID: ${{ steps.snapshot.outputs.report-artifact-id }}
         run: |
           test -n "$ARTIFACT_ID"
+          test "$ARTIFACT_ID" != "$REPORT_ID"
+          jq -e '[.reports[].summary.passed] == [1, 1]' "$RUNNER_TEMP/package-report/report.json"
           test "$(sort -u "$RUNNER_TEMP/tested-consumers.txt" | wc -l)" -eq 2
       - name: Act - Propagate a consumer test failure
         id: failed-package
@@ -54,7 +64,7 @@ jobs:
           working-directory: tests/python-project
           tag: v1.2.3
           commands: exit 19
-      - name: Assert - Failed tests leave no artifact or version changes
+      - name: Assert - Failed tests leave no release artifact or version changes
         shell: bash
         env:
           OUTCOME: ${{ steps.failed-package.outcome }}
@@ -63,3 +73,8 @@ jobs:
           test "$OUTCOME" = failure
           test -z "$ARTIFACT_ID"
           git diff --exit-code -- tests/python-project/pyproject.toml tests/python-project/uv.lock
+      - name: Assert - Discard the verified failure fixture
+        if: ${{ steps.failed-package.outcome == 'failure' }}
+        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.failed-package.outputs.report-artifact-id }}

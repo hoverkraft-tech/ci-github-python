@@ -30,6 +30,33 @@ jobs:
         with:
           working-directory: tests/python-project
 
+      - name: Arrange - Introduce formatting and type errors
+        run: printf 'counter:int="bad"\n' > tests/python-project/bad.py
+      - name: Act - Check the failing fixture
+        id: invalid
+        continue-on-error: true
+        uses: $/actions/lint
+        with:
+          working-directory: tests/python-project
+      - name: Assert - Download the failed lint report
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.invalid.outputs.report-artifact-id }}
+          path: ${{ runner.temp }}/invalid
+      - name: Assert - Both Black and mypy identified the file
+        working-directory: ${{ runner.temp }}/invalid
+        env:
+          OUTCOME: ${{ steps.invalid.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          jq -e '.outcome == "failure" and .errors == []' report.json
+          jq -es '[.[] | select(.diagnostics[0].location.path == "tests/python-project/bad.py") |
+            .source.name] | contains(["black", "mypy"])' lint-*.json
+      - name: Cleanup - Discard the verified failing fixture
+        uses: hoverkraft-tech/ci-github-common/actions/quality/discard-report-fixtures@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+        with:
+          artifact-ids: ${{ steps.invalid.outputs.report-artifact-id }}
+
   verify:
     needs: lint
     runs-on: ubuntu-latest
@@ -39,7 +66,7 @@ jobs:
       contents: read
     steps:
       - name: Arrange - Download the retained lint reports
-        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+        uses: hoverkraft-tech/ci-github-common/actions/download-artifact@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
         with:
           artifact-ids: ${{ needs.lint.outputs.artifact-id }}
           path: ${{ runner.temp }}/retained-reports
@@ -47,6 +74,9 @@ jobs:
         shell: bash
         run: |
           test -f "$REPORT_DIRECTORY/report.json"
+          jq -e '.outcome == "success" and .errors == [] and [.reports[].issues] == [0,0,0]' "$REPORT_DIRECTORY/report.json"
           test -s "$REPORT_DIRECTORY/native/1-ruff.sarif"
+          test -s "$REPORT_DIRECTORY/native/2-black.txt"
+          test -s "$REPORT_DIRECTORY/native/3-mypy.txt"
         env:
           REPORT_DIRECTORY: ${{ runner.temp }}/retained-reports

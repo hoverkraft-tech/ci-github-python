@@ -10,14 +10,16 @@ description: |
 
   `PACKAGE_NAME`, `PACKAGE_VERSION` and the consumer venv's `PATH` are available
   to the trusted Bash smoke tests. For example, use `python -I -c "import my_package"`
-  to check the installed distribution. Command failures fail the action.
+  to check the installed distribution. Each distribution gets a separate
+  `CI_REPORTS_DIR` for optional test results. Commands that only return an
+  exit code contribute an outcome without adding test cases.
   Temporary environments are cleaned after success or failure. Build backends
   execute code; there is no general equivalent to npm's `ignore-scripts` switch.
 
   By default the action tests the locked project version. For a
   [GitHub release](../../../.github/workflows/release.md), supply the prepared
   tag. The action sets the static version for the build with uv and restores
-  the original manifest afterwards. Only successful checks retain an artifact.
+  the original manifest afterwards. Only successful checks retain release files.
   The action never publishes to a registry.
 
   <!-- jscpd:ignore-start -->
@@ -43,6 +45,9 @@ inputs:
     description: Optional trusted Bash smoke tests run separately against the installed wheel and sdist. The consumer venv is on PATH; PACKAGE_NAME and PACKAGE_VERSION identify the distribution. Source checkout is not the working directory.
     default: ""
 outputs:
+  report-artifact-id:
+    description: CI report artifact ID for the package checks.
+    value: ${{ steps.reports.outputs.artifact-id }}
   artifact-id:
     description: ID of the artifact containing the tested wheel and source distribution.
     value: ${{ steps.upload.outputs.artifact-id }}
@@ -51,7 +56,7 @@ runs:
   steps:
     - name: Resolve the package directory
       id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
 
@@ -82,6 +87,7 @@ runs:
         } >> "$GITHUB_OUTPUT"
 
     - name: Install and test each distribution in a clean environment
+      id: test
       shell: bash
       working-directory: ${{ steps.directory.outputs.absolute-path }}
       env:
@@ -90,6 +96,7 @@ runs:
         PACKAGE_VERSION: ${{ steps.build.outputs.version }}
         COMMANDS: ${{ inputs.commands }}
       run: |
+        mkdir "$STAGE/reports"
         shopt -s nullglob
         wheels=("$STAGE"/dist/*.whl)
         sources=("$STAGE"/dist/*.tar.gz)
@@ -108,10 +115,27 @@ runs:
             uv pip check --python .venv/bin/python
             uv pip show --python .venv/bin/python "$PACKAGE_NAME" | grep -Fx "Version: $PACKAGE_VERSION"
             if [[ -n "$COMMANDS" ]]; then
+              export CI_REPORTS_DIR="$STAGE/reports/${artifact##*/}"
+              mkdir "$CI_REPORTS_DIR"
               bash --noprofile --norc -e -u -o pipefail -c "$COMMANDS"
             fi
           )
         done
+
+    - name: Retain Python package checks
+      id: reports
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
+      with:
+        directory: ${{ steps.build.outputs.stage }}/reports
+        outcome: ${{ steps.test.outcome }}
+        definition: |
+          {
+            "name": "Python package",
+            "project": ${{ toJSON(steps.directory.outputs.workspace-relative-path || '.') }},
+            "variant": {"package": ${{ toJSON(steps.build.outputs.name) }}},
+            "reports": [{"kind": "test", "optional": true}]
+          }
 
     - name: Retain the tested distributions
       id: upload

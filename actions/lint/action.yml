@@ -3,8 +3,9 @@ description: |
   Check Python using project-locked Ruff, Black and mypy.
 
   Run setup-python first and declare these tools in the default uv dependency groups.
-  All checks execute even when another fails. Ruff writes SARIF into a fresh
-  report directory. Custom commands receive CI_REPORTS_DIR.
+  All checks execute even when another fails. Common reads Ruff SARIF and
+  the native Black and mypy diagnostics using Reviewdog. Custom commands
+  receive a fresh CI_REPORTS_DIR for their own supported reports.
 
   Native diagnostics are validated and retained after failures
   as well as success. The common publish-ci-reports workflow publishes the final feedback.
@@ -30,18 +31,23 @@ runs:
   steps:
     - name: Resolve the lint working directory
       id: directory
-      uses: hoverkraft-tech/ci-github-common/actions/working-directory@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/working-directory@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         working-directory: ${{ inputs.working-directory }}
     - name: Prepare the lint report directory and metadata
       id: prepare
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
+        COMMAND: ${{ inputs.command }}
         DIRECTORY: ${{ steps.directory.outputs.workspace-relative-path || '.' }}
         WORKING_DIRECTORY: ${{ steps.directory.outputs.absolute-path }}
       with:
         script: |
-          const reports = [{kind: 'lint'}];
+          const reports = process.env.COMMAND ? [{kind: 'lint'}] : [
+            {kind: 'lint', pattern: 'ruff.sarif'},
+            {kind: 'lint', pattern: 'black.txt', format: 'black'},
+            {kind: 'lint', pattern: 'mypy.txt', format: 'mypy'},
+          ];
           const { stdout } = await exec.getExecOutput('uv', ['run', '--locked', 'python', '--version'], {
             cwd: process.env.WORKING_DIRECTORY,
             silent: true,
@@ -74,13 +80,13 @@ runs:
         fi
         status=0
         uv run --locked ruff check --output-format=sarif --output-file="$CI_REPORTS_DIR/ruff.sarif" . || status=1
-        uv run --locked black --check . || status=1
-        uv run --locked mypy . || status=1
+        uv run --locked --quiet black --check . 2>&1 | tee "$CI_REPORTS_DIR/black.txt" || status=1
+        uv run --locked mypy --no-color-output --no-pretty --error-summary . | tee "$CI_REPORTS_DIR/mypy.txt" || status=1
         exit "$status"
     - name: Retain lint diagnostics
       id: reports
       if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@fd66ce494a3ce4df1a2e57ba2b9683ae832a00a8 # 8.0.1
+      uses: hoverkraft-tech/ci-github-common/actions/quality/prepare-ci-reports@e0ea80d168caa4f3dc587cc957e0e4bd086ee33e # 8.1.1
       with:
         definition: ${{ steps.prepare.outputs.definition }}
         directory: ${{ steps.prepare.outputs.report-directory }}

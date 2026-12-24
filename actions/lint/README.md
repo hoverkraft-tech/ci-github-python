@@ -34,8 +34,9 @@
 Check Python using project-locked Ruff, Black and mypy.
 
 Run setup-python first and declare these tools in the default uv dependency groups.
-All checks execute even when another fails. Ruff writes SARIF into a fresh
-report directory. Custom commands receive CI_REPORTS_DIR.
+All checks execute even when another fails. Common reads Ruff SARIF and
+the native Black and mypy diagnostics using Reviewdog. Custom commands
+receive a fresh CI_REPORTS_DIR for their own supported reports.
 
 Native diagnostics are validated and retained after failures
 as well as success. The common publish-ci-reports workflow publishes the final feedback.

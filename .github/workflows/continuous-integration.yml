@@ -163,7 +163,7 @@ name: Python Continuous Integration
       uv-version:
         description: Pinned uv release.
         type: string
-        default: 0.13.15
+        default: 0.14.0
     outputs:
       package-artifact-id:
         description: ID of the tested wheel and source distribution, empty when packaging is disabled.

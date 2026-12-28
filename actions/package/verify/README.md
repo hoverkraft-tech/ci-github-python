@@ -53,7 +53,7 @@ and skips the GitHub tag and publication lookup.
 ## Usage
 
 ```yaml
-- uses: hoverkraft-tech/ci-github-python/actions/package/verify@9a2a77d1c5333f9959178823aced98d0319973cb # 2.0.0
+- uses: hoverkraft-tech/ci-github-python/actions/package/verify@552afd4c2e2406e015782a23ea1fce0bbda442e8 # 2.1.0
   with:
     # Prepared release tag, such as v1.2.3-rc.1.
     # This input is required.

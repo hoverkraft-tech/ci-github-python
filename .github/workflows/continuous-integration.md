@@ -166,7 +166,7 @@ on:
 permissions: {}
 jobs:
   continuous-integration:
-    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@9a2a77d1c5333f9959178823aced98d0319973cb # 2.0.0
+    uses: hoverkraft-tech/ci-github-python/.github/workflows/continuous-integration.yml@552afd4c2e2406e015782a23ea1fce0bbda442e8 # 2.1.0
     permissions:
       actions: read
       contents: read
